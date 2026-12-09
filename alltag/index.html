@@ -125,6 +125,12 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .list .multi div{display:flex;padding:0;border:0;gap:8px;font-size:.92rem}
 a.linkbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:52px;border:2px solid var(--accent);border-radius:10px;color:var(--accent);background:var(--paper);font-weight:700;text-decoration:none;text-align:center;padding:8px 12px;box-sizing:border-box}
 a.linkbtn small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+.menu a{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;min-height:44px;box-sizing:border-box}
+.menu a small{color:var(--muted);font-size:.82rem;font-weight:400}
+#whoBtn,#menuBtn{white-space:nowrap}
+.menu a[aria-current="page"]{border-color:var(--accent);border-width:2px;font-weight:700}
+.menu a.special{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.menu a.special small{color:inherit;opacity:.85}
 .links{display:flex;flex-direction:column;gap:10px}
 .links .row a.linkbtn{flex:1 1 120px;min-height:44px;border-width:1px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -134,8 +140,19 @@ a.linkbtn small{display:block;font-weight:400;color:var(--muted);font-size:.82re
 <div class="wrap" id="app">
   <header>
     <h1 id="title">Vokabeltrainer<small id="sub"></small></h1>
-    <button class="chip" id="whoBtn" aria-label="Lernende Person wechseln">👤 <span id="whoName">Ich</span></button>
+    <div class="row" style="gap:8px;flex-wrap:nowrap">
+      <button class="chip" id="whoBtn" aria-label="Lernende Person wechseln">👤 <span id="whoName">Ich</span></button>
+      <button class="chip" id="menuBtn" aria-label="Menü: alle Trainer" aria-expanded="false">☰ Menü</button>
+    </div>
   </header>
+  <nav class="panel menu" id="menu" hidden aria-label="Alle Trainer">
+    <h2>Alle Trainer</h2>
+    <a href="../">🏠 Startseite<small>alle Trainer</small></a>
+    <a class="special" href="../alltag/" aria-current="page">🌍 Alltag 300<small>Deutsch → Englisch · Kroatisch · Spanisch</small></a>
+    <a href="../englisch/">Englisch<small>Grundwortschatz 2000 · 1796 Einträge</small></a>
+    <a href="../kroatisch/">Kroatisch<small>A2 · 1200 Vokabeln und 300 Redewendungen</small></a>
+    <a href="../spanisch/">Spanisch<small>A2 · 1200 Vokabeln und 300 Redewendungen</small></a>
+  </nav>
 
   <!-- HOME -->
   <section id="home" style="display:flex;flex-direction:column;gap:16px">
@@ -174,7 +191,7 @@ a.linkbtn small{display:block;font-weight:400;color:var(--muted);font-size:.82re
       <button class="primary" id="startCards">Karten lernen</button>
       <button class="primary" id="startListen">🔊 Hörmodus</button>
     </div>
-    <div class="panel links"><h2>Die großen Trainer</h2><div class="row"><a class="linkbtn" href="../">Englisch</a><a class="linkbtn" href="../kroatisch/">Kroatisch</a><a class="linkbtn" href="../spanisch/">Spanisch</a></div></div>
+    <div class="panel links"><h2>Die großen Trainer</h2><div class="row"><a class="linkbtn" href="../englisch/">Englisch</a><a class="linkbtn" href="../kroatisch/">Kroatisch</a><a class="linkbtn" href="../spanisch/">Spanisch</a></div></div>
     <p class="hint">Eine Portion hat 7 Wörter. Empfehlung: höchstens 7 Portionen, also rund 50 Wörter am Tag.</p>
 
     <details class="panel" id="settings">
@@ -564,6 +581,7 @@ $("testVoice").onclick=()=>(isMulti()?LANGS[LANG()].multi:[LANG()]).reduce((pr,c
 $("resetProgress").onclick=()=>{$("resetText").textContent=`Wirklich den ganzen Lernstand „${LANGS[LANG()].name}“ von ${store.current} auf „neu“ setzen?`;$("resetConfirm").hidden=false};
 $("resetNo").onclick=()=>{$("resetConfirm").hidden=true};
 $("resetYes").onclick=()=>{P().state[LANG()]={de:{},fx:{}};save();$("resetConfirm").hidden=true;renderHome()};
+$("menuBtn").onclick=()=>{const m=$("menu");m.hidden=!m.hidden;$("menuBtn").setAttribute("aria-expanded",String(!m.hidden))};
 $("whoBtn").onclick=()=>{$("whoPanel").hidden=!$("whoPanel").hidden};
 $("addName").onclick=()=>{const n=$("newName").value.trim().slice(0,20);if(!n)return;if(!store.profiles[n])store.profiles[n]=newProfile();store.current=n;$("newName").value="";save();$("range").innerHTML="";renderHome();renderList()};
 $("search").oninput=renderList;
