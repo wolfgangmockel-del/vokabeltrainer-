@@ -115,6 +115,18 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .note{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:.88rem;color:var(--muted)}
 .profiles{display:flex;flex-wrap:wrap;gap:8px}
 .profiles button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg.four{grid-template-columns:repeat(2,1fr)}
+.seg.four button:nth-child(n+3){border-top:1px solid var(--line)}
+.seg.four button:nth-child(3){border-left:0}
+.multi{display:flex;flex-direction:column;gap:6px}
+.multi div{display:flex;gap:10px;align-items:baseline}
+.multi .tag{font-family:var(--f-ui);font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--muted);min-width:2.4em;flex:none}
+.list .multi{gap:2px}
+.list .multi div{display:flex;padding:0;border:0;gap:8px;font-size:.92rem}
+a.linkbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:52px;border:2px solid var(--accent);border-radius:10px;color:var(--accent);background:var(--paper);font-weight:700;text-decoration:none;text-align:center;padding:8px 12px;box-sizing:border-box}
+a.linkbtn small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+.links{display:flex;flex-direction:column;gap:10px}
+.links .row a.linkbtn{flex:1 1 120px;min-height:44px;border-width:1px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 :root{--accent:#a34a06}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#f6ad55;--accent-ink:#2b1600}}:root[data-theme="dark"]{--accent:#f6ad55;--accent-ink:#2b1600}
 </style>
@@ -140,7 +152,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <div class="panel">
       <h2 id="langHead">Sprache</h2>
       <div class="seg" id="langSeg" role="group" aria-label="Sprache"></div>
-      <h2>Abfragerichtung</h2>
+      <h2 id="dirHead">Abfragerichtung</h2>
       <div class="seg" id="dirSeg" role="group" aria-label="Abfragerichtung">
         <button data-dir="de" aria-pressed="true"></button>
         <button data-dir="fx" aria-pressed="false"></button>
@@ -162,6 +174,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <button class="primary" id="startCards">Karten lernen</button>
       <button class="primary" id="startListen">🔊 Hörmodus</button>
     </div>
+    <a class="linkbtn" href="../alltag/">🌍 Alltag 300 in drei Sprachen<small>Deutsch → Englisch · Kroatisch · Spanisch</small></a>
     <p class="hint">Eine Portion hat 7 Wörter. Empfehlung: höchstens 7 Portionen, also rund 50 Wörter am Tag.</p>
 
     <details class="panel" id="settings">
@@ -175,7 +188,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <label class="field">Wörter pro Hör-Durchgang
         <select id="listenSize"><option value="7">7 (eine Portion)</option><option value="21" selected>21 (drei Portionen)</option><option value="49">49 (sieben Portionen)</option></select>
       </label>
-      <label class="field"><span id="voiceFxLabel">Stimme</span> <select id="voiceFx"></select></label>
+      <label class="field" id="voiceFxWrap"><span id="voiceFxLabel">Stimme</span> <select id="voiceFx"></select></label>
       <label class="field">Deutsche Stimme <select id="voiceDe"></select></label>
       <p class="hint" id="voiceWarn" hidden></p>
       <div id="micWrap" hidden>
@@ -269,8 +282,13 @@ const LANGS=window.VOCAB||{};
 const LCODES=Object.keys(LANGS);
 const cache={};
 function L(code){code=code||S().lang;if(!cache[code]){const d=LANGS[code];
-  cache[code]=d.words.map((v,i)=>({i,fx:v[0],de:v[1],g:v[2],key:v[0]+"|"+v[1],letter:letterOf(v[0])}))}
+  cache[code]=d.words.map((v,i)=>{const m=Array.isArray(v[0]);return{i,fx:v[0],de:v[1],g:v[2],key:(m?"*":v[0])+"|"+v[1],letter:letterOf(m?v[1]:v[0])}})}
   return cache[code]}
+/* A "multi" entry (Alle drei) asks the German word and answers in several languages at once. */
+function isMulti(code){return !!(LANGS[code||LANG()]||{}).multi}
+function fxText(w){return Array.isArray(w.fx)?w.fx.join(" · "):w.fx}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}
+function multiHTML(arr,codes){return '<div class="multi">'+arr.map((t,i)=>`<div><span class="tag">${esc(codes[i].toUpperCase())}</span><span>${esc(t)}</span></div>`).join("")+"</div>"}
 function letterOf(s){s=s.replace(/^to\s+/i,"").replace(/^[^A-Za-zÀ-ž]+/,"");const c=(s[0]||"#").toUpperCase();return /[A-ZÀ-Ž]/.test(c)?c:"#"}
 
 /* ---------- storage ---------- */
@@ -280,7 +298,7 @@ function load(){try{store=JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e
   if(!store||!store.profiles){store={current:"Ich",profiles:{"Ich":newProfile()}}}
   for(const n in store.profiles)migrate(store.profiles[n]);
   if(!store.profiles[store.current])store.current=Object.keys(store.profiles)[0];}
-function newSettings(){return{lang:"en",dir:{},range:{},pause:5,rate:0.9,listenSize:21,voice:{},mic:false}}
+function newSettings(){return{lang:window.VOCAB_DEFAULT||"en",dir:{},range:{},pause:5,rate:0.9,listenSize:21,voice:{},mic:false}}
 function newProfile(){return{v:2,state:{},settings:newSettings()}}
 function migrate(p){if(p.v===2)return;
   /* v1 (nur Englisch): state.de = Deutsch gefragt, state.en = Englisch gefragt */
@@ -295,7 +313,7 @@ function save(){try{localStorage.setItem(SKEY,JSON.stringify(store))}catch(e){}}
 const P=()=>store.profiles[store.current];
 const S=()=>P().settings;
 const LANG=()=>LANGS[S().lang]?S().lang:LCODES[0];
-function DIR(){return S().dir[LANG()]||"de"}
+function DIR(){return isMulti()?"de":(S().dir[LANG()]||"de")}
 function RANGE(){return S().range[LANG()]||"all"}
 function langState(code){const st=P().state;code=code||LANG();if(!st[code])st[code]={de:{},fx:{}};return st[code]}
 load();
@@ -330,15 +348,16 @@ const synth=window.speechSynthesis||null;let voices=[];
 function loadVoices(){if(!synth)return;voices=synth.getVoices();fillVoices()}
 if(synth){loadVoices();try{synth.addEventListener("voiceschanged",loadVoices)}catch(e){synth.onvoiceschanged=loadVoices}}
 function langVoices(code){const p=code.toLowerCase();return voices.filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith(p))}
-function fillVoices(){const lang=LANG();
-  for(const [id,code] of [["voiceFx",lang],["voiceDe","de"]]){const sel=$(id);const cur=S().voice[code]||"";
+function fillVoices(){const lang=LANG(),multi=isMulti(lang);
+  $("voiceFxWrap").hidden=multi;
+  for(const [id,code] of multi?[["voiceDe","de"]]:[["voiceFx",lang],["voiceDe","de"]]){const sel=$(id);const cur=S().voice[code]||"";
     const vs=langVoices(code);
     sel.innerHTML="";const o=document.createElement("option");o.value="";o.textContent=vs.length?"Automatisch":"Keine passende Stimme gefunden";sel.appendChild(o);
     for(const v of vs){const op=document.createElement("option");op.value=v.voiceURI;op.textContent=v.name+" ("+v.lang+")";if(v.voiceURI===cur)op.selected=true;sel.appendChild(op)}}
-  $("voiceFxLabel").textContent=LANGS[lang].name+"e Stimme";
-  const missing=voices.length&&!langVoices(lang).length;
-  $("voiceWarn").hidden=!missing;
-  if(missing)$("voiceWarn").textContent=`Auf diesem Handy ist keine ${LANGS[lang].name.toLowerCase()}e Stimme installiert. Unter Android: Einstellungen → System → Sprache & Eingabe → Sprachausgabe → Google Sprachausgabe → Sprachdaten installieren → ${LANGS[lang].name}.`}
+  if(!multi)$("voiceFxLabel").textContent=LANGS[lang].name+"e Stimme";
+  const miss=voices.length?(multi?LANGS[lang].multi:[lang]).filter(c=>!langVoices(c).length).map(c=>LANGS[c].name):[];
+  $("voiceWarn").hidden=!miss.length;
+  if(miss.length)$("voiceWarn").textContent=`Auf diesem Handy fehlt die Stimme für ${miss.join(", ")}. Unter Android: Einstellungen → System → Sprache & Eingabe → Sprachausgabe → Google Sprachausgabe → Sprachdaten installieren → ${miss.join(", ")}.`}
 function pickVoice(code){const pref=S().voice[code];
   let v=voices.find(v=>v.voiceURI===pref);if(v)return v;
   const want=code==="de"?"de-DE":LANGS[code].tts;
@@ -351,6 +370,8 @@ function spokenFx(s,code){if(code==="en")s=s.replace(/\bs\.\s?th\.?/g,"something
 function spokenDE(s){return s.replace(/\betw\./g,"etwas").replace(/\bjmdm\./g,"jemandem").replace(/\bjmdn\./g,"jemanden").replace(/\bjmd\./g,"jemand")
   .replace(/\bs\.\s?(?=[a-zäöü])/g,"sich ").replace(/\(r,\s?s\)/g,"").replace(/\((\w+)-\)(\w)/g,(m,a,b)=>a+b.toLowerCase())
   .replace(/(\w)\/(\w)/g,"$1, $2").replace(/\s\/\s/g,", ").replace(/[()]/g,"").replace(/;/g,",").replace(/\bz\.\s?B\./g,"zum Beispiel").replace(/…/g,"")}
+function sayAnswer(p){if(!Array.isArray(p.a))return speak(p.a,p.al);
+  const codes=LANGS[LANG()].multi;return codes.reduce((pr,c,i)=>pr.then(()=>speak(p.a[i],c)),Promise.resolve())}
 function speak(text,code){return new Promise(res=>{
   if(!synth){res();return}
   const u=new SpeechSynthesisUtterance(code==="de"?spokenDE(text):spokenFx(text,code));
@@ -398,15 +419,16 @@ function showMicBlocked(){$("micHint").textContent="Das Mikrofon ist gesperrt. E
 /* ---------- views ---------- */
 const views=["home","cards","listen","done"];
 function show(v){for(const x of views){$(x).hidden=x!==v;if(x===v&&x!=="done")$(x).style.display="flex"}window.scrollTo(0,0)}
-function dirLabel(d){const n=LANGS[LANG()].name;return d==="de"?"Deutsch → "+n:n+" → Deutsch"}
+function dirLabel(d){if(isMulti())return "Deutsch → "+LANGS[LANG()].multi.map(c=>c.toUpperCase()).join(" · ");const n=LANGS[LANG()].name;return d==="de"?"Deutsch → "+n:n+" → Deutsch"}
 function renderHome(){const s=S(),lang=LANG(),d=LANGS[lang];
   $("whoName").textContent=store.current;
   $("title").firstChild.textContent=d.title;
-  $("sub").textContent=L(lang).length+" Einträge · "+d.name+" ⇄ Deutsch";
+  $("sub").textContent=L(lang).length+" Einträge · "+(d.multi?"Deutsch → "+d.multi.map(c=>c.toUpperCase()).join(" · "):d.name+" ⇄ Deutsch");
   document.title=d.title;
-  const ls=$("langSeg");ls.hidden=$("langHead").hidden=LCODES.length<2;if(!ls.children.length)for(const c of LCODES){const b=document.createElement("button");b.dataset.lang=c;b.textContent=LANGS[c].name;
+  const ls=$("langSeg");ls.classList.toggle("four",LCODES.length===4);ls.hidden=$("langHead").hidden=LCODES.length<2;if(!ls.children.length)for(const c of LCODES){const b=document.createElement("button");b.dataset.lang=c;b.textContent=LANGS[c].name;
     b.onclick=()=>{S().lang=c;save();$("range").innerHTML="";$("search").value="";renderHome();renderList()};ls.appendChild(b)}
   ls.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
+  $("dirSeg").hidden=$("dirHead").hidden=isMulti();
   $("dirSeg").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.dir===DIR()));if(b.dataset.dir!=="mix")b.textContent=dirLabel(b.dataset.dir)});
   const sel=$("range");if(!sel.options.length)fillRange();sel.value=RANGE();if(sel.value!==RANGE()){s.range[lang]="all";sel.value="all"}
   const st=stats();const max=Math.max(1,...st.f);
@@ -415,9 +437,9 @@ function renderHome(){const s=S(),lang=LANG(),d=LANGS[lang];
   $("dueN").textContent=st.due;$("newN").textContent=st.neu;
   $("pause").value=s.pause;$("pauseV").textContent=s.pause+" s";$("rate").value=s.rate;$("rateV").textContent=(+s.rate).toFixed(2);
   $("listenSize").value=String(s.listenSize);
-  $("micWrap").hidden=!SR;$("mic").checked=!!s.mic&&!micBlocked;
+  $("micWrap").hidden=!SR||isMulti();$("mic").checked=!!s.mic&&!micBlocked;
   $("resetProgress").textContent="Lernstand zurücksetzen";
-  $("search").placeholder="Suchen, Deutsch oder "+d.name;
+  $("search").placeholder=d.multi?"Suchen, in allen Sprachen":"Suchen, Deutsch oder "+d.name;
   renderProfiles();fillVoices()}
 function fillRange(){const sel=$("range"),d=LANGS[LANG()],ws=L(LANG());
   const opt=(p,v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;p.appendChild(o)};
@@ -428,7 +450,7 @@ function fillRange(){const sel=$("range"),d=LANGS[LANG()],ws=L(LANG());
     for(const c of [...new Set(ws.map(w=>w.letter))].sort())opt(g,"L:"+c,c+" ("+ws.filter(w=>w.letter===c).length+")");sel.appendChild(g)}
   const g2=document.createElement("optgroup");g2.label="In 100er-Blöcken";
   for(let b=0;b*100<ws.length;b++){const a=ws[b*100],z=ws[Math.min(ws.length-1,b*100+99)];
-    opt(g2,"B:"+b,`${b*100+1}–${Math.min(ws.length,b*100+100)} (${a.fx} … ${z.fx})`)}
+    opt(g2,"B:"+b,`${b*100+1}–${Math.min(ws.length,b*100+100)} (${Array.isArray(a.fx)?a.de:a.fx} … ${Array.isArray(z.fx)?z.de:z.fx})`)}
   sel.appendChild(g2)}
 function renderProfiles(){const box=$("profiles");box.innerHTML="";
   for(const n of Object.keys(store.profiles)){const b=document.createElement("button");b.className="chip";b.textContent=n;b.setAttribute("aria-pressed",String(n===store.current));
@@ -439,14 +461,15 @@ let queue=[],qi=0,portionOk=0,portionSeen=0,mode="cards",retry=new Set();
 function startCards(){mode="cards";queue=buildQueue(PORTION);qi=0;portionOk=0;portionSeen=0;retry=new Set();
   if(!queue.length){finish(true);return}show("cards");showCard()}
 function cur(){return queue[qi]}
-function promptOf(it){const fx=LANG();return it.d==="de"?{q:it.w.de,ql:"de",a:it.w.fx,al:fx}:{q:it.w.fx,ql:fx,a:it.w.de,al:"de"}}
+function promptOf(it){const fx=LANG();if(Array.isArray(it.w.fx))return{q:it.w.de,ql:"de",a:it.w.fx,al:fx};return it.d==="de"?{q:it.w.de,ql:"de",a:it.w.fx,al:fx}:{q:it.w.fx,ql:fx,a:it.w.de,al:"de"}}
 function showCard(){const it=cur(),p=promptOf(it);
   $("cLang").textContent=dirLabel(it.d);
-  $("cWord").textContent=p.q;$("cAnswer").textContent=p.a;$("cAnswer").hidden=true;$("cVerdict").textContent="";$("cVerdict").className="verdict";
-  $("cAsk").hidden=false;$("cGrade").hidden=true;$("cMic").hidden=!(SR&&S().mic&&!micBlocked);
+  $("cWord").textContent=p.q;setAns($("cAnswer"),p);$("cAnswer").hidden=true;$("cVerdict").textContent="";$("cVerdict").className="verdict";
+  $("cAsk").hidden=false;$("cGrade").hidden=true;$("cMic").hidden=!(SR&&S().mic&&!micBlocked&&!isMulti());
   $("cCount").textContent=`Karte ${Math.min(qi+1,queue.length)} von ${queue.length}`;$("cProg").style.width=(qi/queue.length*100)+"%";
   speak(p.q,p.ql)}
-function reveal(){const p=promptOf(cur());$("cAnswer").hidden=false;$("cAsk").hidden=true;$("cGrade").hidden=false;$("cMic").hidden=true;speak(p.a,p.al)}
+function setAns(el,p){if(Array.isArray(p.a))el.innerHTML=multiHTML(p.a,LANGS[LANG()].multi);else el.textContent=p.a}
+function reveal(){const p=promptOf(cur());$("cAnswer").hidden=false;$("cAsk").hidden=true;$("cGrade").hidden=false;$("cMic").hidden=true;sayAnswer(p)}
 function cardGrade(ok){const it=cur();grade(it,ok);
   if(!retry.has(it.w.key+it.d)){portionSeen++;if(ok)portionOk++}
   if(!ok){retry.add(it.w.key+it.d);queue.push(it)}
@@ -472,11 +495,11 @@ async function runListen(){const id=++lRun;
     const it=cur(),p=promptOf(it);lGraded=null;
     $("lLang").textContent=dirLabel(it.d);
     const s=stOf(it.d,it.w);$("lBox").textContent=s?"Fach "+s.b:"neu";
-    $("lWord").textContent=p.q;$("lAnswer").textContent=p.a;$("lAnswer").hidden=true;$("lHeard").textContent="";
+    $("lWord").textContent=p.q;setAns($("lAnswer"),p);$("lAnswer").hidden=true;$("lHeard").textContent="";
     $("lCount").textContent=`Wort ${qi+1} von ${queue.length}`;$("lProg").style.width=(qi/queue.length*100)+"%";
     setRing(1,"");$("lPhase").textContent="Frage …";
     await speak(p.q,p.ql);if(id!==lRun)return;
-    const pause=(+S().pause||5)*1000;const useMic=S().mic&&SR&&!micBlocked;
+    const pause=(+S().pause||5)*1000;const useMic=S().mic&&SR&&!micBlocked&&!isMulti();
     $("lPhase").textContent=useMic?"Sprich jetzt deine Antwort …":"Jetzt antworten …";
     const heardP=useMic?listen(p.al,pause):null;
     const t0=Date.now();
@@ -485,7 +508,7 @@ async function runListen(){const id=++lRun;
     let verdict=null;if(heardP){const h=await heardP;if(id!==lRun)return;if(h){verdict=matches(h,p.a,p.al);
       $("lHeard").textContent=h.length?(verdict?"✓ Richtig: „":"✗ Gehört: „")+h[h.length-1]+"“":"✗ Nichts gehört"}}
     $("lAnswer").hidden=false;$("lPhase").textContent="Lösung";
-    await speak(p.a,p.al);if(id!==lRun)return;
+    await sayAnswer(p);if(id!==lRun)return;
     if(verdict!==null&&lGraded===null){lGraded=verdict;grade(it,verdict);lCount++;if(verdict)lOk++}
     await sleep(1600,id);if(id!==lRun)return;
     while(lPaused&&id===lRun)await sleep(200,id);
@@ -506,9 +529,12 @@ function finish(empty){show("done");$("done").hidden=false;
 
 /* ---------- word list ---------- */
 function renderList(){const q=norm($("search").value||"");const res=[];const lang=LANG();
-  for(const w of L(lang)){if(!q||norm(w.fx).includes(q)||norm(w.de).includes(q)){res.push(w);if(res.length>=200)break}}
+  for(const w of L(lang)){if(!q||norm(fxText(w)).includes(q)||norm(w.de).includes(q)){res.push(w);if(res.length>=200)break}}
   const box=$("list");box.innerHTML="";
-  for(const w of res){const d=document.createElement("div");const a=document.createElement("span");a.className="en";a.textContent=w.fx;const b=document.createElement("span");b.textContent=w.de;d.append(a,b);
+  for(const w of res){const d=document.createElement("div");const a=document.createElement("span");a.className="en";const b=document.createElement("span");
+    if(Array.isArray(w.fx)){a.textContent=w.de;b.innerHTML=multiHTML(w.fx,LANGS[lang].multi);d.append(a,b);
+      d.onclick=()=>speak(w.de,"de").then(()=>sayAnswer({a:w.fx}));box.appendChild(d);continue}
+    a.textContent=w.fx;b.textContent=w.de;d.append(a,b);
     d.onclick=()=>speak(w.fx,lang).then(()=>speak(w.de,"de"));box.appendChild(d)}
   $("listInfo").textContent=(res.length>=200?"Die ersten 200 Treffer. ":"")+"Tippe auf eine Zeile, um sie anzuhören."}
 
@@ -517,7 +543,7 @@ $("dirSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{S().dir[LANG()]
 $("range").onchange=e=>{S().range[LANG()]=e.target.value;save();renderHome()};
 $("startCards").onclick=startCards;$("startListen").onclick=startListen;
 $("cShow").onclick=reveal;$("cYes").onclick=()=>cardGrade(true);$("cNo").onclick=()=>cardGrade(false);
-$("cSpeak").onclick=()=>{const p=promptOf(cur());if($("cAnswer").hidden)speak(p.q,p.ql);else speak(p.q,p.ql).then(()=>speak(p.a,p.al))};
+$("cSpeak").onclick=()=>{const p=promptOf(cur());if($("cAnswer").hidden)speak(p.q,p.ql);else speak(p.q,p.ql).then(()=>sayAnswer(p))};
 $("cMic").onclick=cardMic;
 $("cardsBack").onclick=()=>{try{synth&&synth.cancel()}catch(e){}show("home");renderHome()};
 $("lBack").onclick=()=>{stopListen();show("home");renderHome()};
@@ -534,8 +560,8 @@ $("voiceFx").onchange=e=>{S().voice[LANG()]=e.target.value;save()};
 $("voiceDe").onchange=e=>{S().voice.de=e.target.value;save()};
 $("mic").onchange=e=>{S().mic=e.target.checked;save();if(e.target.checked)listen("de",1500)};
 const SAMPLE={en:"Good morning, how are you?",hr:"Dobro jutro, kako ste?",es:"Buenos días, ¿cómo está?"};
-$("testVoice").onclick=()=>speak(SAMPLE[LANG()]||LANGS[LANG()].words[0][0],LANG()).then(()=>speak("Guten Morgen, wie geht es dir?","de"));
-$("resetProgress").onclick=()=>{$("resetText").textContent=`Wirklich den ganzen ${LANGS[LANG()].name}-Lernstand von ${store.current} auf „neu“ setzen?`;$("resetConfirm").hidden=false};
+$("testVoice").onclick=()=>(isMulti()?LANGS[LANG()].multi:[LANG()]).reduce((pr,c)=>pr.then(()=>speak(SAMPLE[c]||LANGS[c].words[0][0],c)),Promise.resolve()).then(()=>speak("Guten Morgen, wie geht es dir?","de"));
+$("resetProgress").onclick=()=>{$("resetText").textContent=`Wirklich den ganzen Lernstand „${LANGS[LANG()].name}“ von ${store.current} auf „neu“ setzen?`;$("resetConfirm").hidden=false};
 $("resetNo").onclick=()=>{$("resetConfirm").hidden=true};
 $("resetYes").onclick=()=>{P().state[LANG()]={de:{},fx:{}};save();$("resetConfirm").hidden=true;renderHome()};
 $("whoBtn").onclick=()=>{$("whoPanel").hidden=!$("whoPanel").hidden};
