@@ -1,6 +1,6 @@
 {
-  "name": "Grundwortschatz 2000",
-  "short_name": "Englisch",
+  "name": "Vokabeltrainer",
+  "short_name": "Vokabeln",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

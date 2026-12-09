@@ -1,7 +1,8 @@
 """Builds the three vocab trainers from src/ and the CSV lists.
 
 Run from the repository root:  python3 tools/build.py
-Outputs: ./ (Englisch), ./kroatisch/, ./spanisch/, ./alltag/ (300 Alltagswörter in drei Sprachen)
+Outputs: ./ (Startseite mit Menü), ./englisch/, ./kroatisch/, ./spanisch/,
+./alltag/ (300 Alltagswörter in drei Sprachen)
 """
 import csv
 import json
@@ -10,7 +11,7 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 APPS = [
-    dict(code="en", out=".", csv="vokabeln.csv", name="Englisch", tts="en-GB",
+    dict(code="en", out="englisch", csv="vokabeln.csv", name="Englisch", tts="en-GB",
          title="Grundwortschatz 2000", short="Englisch", key="gws2000.v1", cache="gws2000",
          label="EN·DE", light="#1f4fb5", dark="#7aa2ff", dark_ink="#0b1430"),
     dict(code="hr", out="kroatisch", csv="vokabeln-hr.csv", name="Kroatisch", tts="hr-HR",
@@ -23,14 +24,30 @@ APPS = [
          title="Alltag 300", short="Alltag", key="vokabeln.alltag.v1", cache="alltag",
          label="3×", light="#1d6b4f", dark="#6fd3a8", dark_ink="#062218"),
 ]
-VERSION = "4"
+VERSION = "5"
 SPEECH = {"en": ("Englisch", "en-GB"), "hr": ("Kroatisch", "hr-HR"), "es": ("Spanisch", "es-ES")}
-PATHS = {".": "", "kroatisch": "kroatisch/", "spanisch": "spanisch/", "alltag": "alltag/"}
+BLURB = {"en": "Grundwortschatz 2000 · 1796 Einträge", "hr": "A2 · 1200 Vokabeln und 300 Redewendungen",
+         "es": "A2 · 1200 Vokabeln und 300 Redewendungen", "all": "Deutsch → Englisch · Kroatisch · Spanisch"}
 
 
 def rel(frm, to):
-    """Link from one app's folder to another app's folder."""
-    return ("" if frm == "." else "../") + PATHS[to] if PATHS[to] or frm != "." else "./"
+    """Link from one folder ("." = Startseite) to another app's folder."""
+    target = "" if to == "." else to + "/"
+    return ("" if frm == "." else "../") + target or "./"
+
+
+def menu(frm, start=False):
+    home = ' aria-current="page"' if frm == "." else ""
+    items = [] if start else [f'<a href="{rel(frm, ".")}"{home}>🏠 Startseite<small>alle Trainer</small></a>']
+    for x in sorted(APPS, key=lambda x: not x.get("multi")):
+        if start and x.get("multi"):
+            continue
+        cur = ' aria-current="page"' if x["out"] == frm else ""
+        cls = ' class="special"' if x.get("multi") else ""
+        label = "🌍 Alltag 300" if x.get("multi") else x["name"]
+        extra = f' data-key="{x["key"]}"' if start else ""
+        items.append(f'<a{cls} href="{rel(frm, x["out"])}"{cur}{extra}>{label}<small>{BLURB[x["code"]]}</small></a>')
+    return "\n    ".join(items)
 
 
 def links(a):
@@ -107,7 +124,7 @@ def main():
                   f':root[data-theme="dark"]{{--accent:{a["dark"]};--accent-ink:{a["dark_ink"]}}}\n')
         html = (app.replace("{{TITLE}}", a["title"]).replace("{{THEME}}", a["light"])
                 .replace("{{STORAGE_KEY}}", a["key"]).replace("{{ACCENT_CSS}}", accent)
-                .replace("{{LINKS}}", links(a)))
+                .replace("{{LINKS}}", links(a)).replace("{{MENU}}", menu(a["out"])))
         open(os.path.join(a["out"], "index.html"), "w", encoding="utf-8").write(html)
         open(os.path.join(a["out"], "sw.js"), "w", encoding="utf-8").write(
             sw.replace("{{CACHE}}", f'{a["cache"]}-v{VERSION}'))
@@ -120,6 +137,24 @@ def main():
         for n in (192, 512):
             icon(os.path.join(a["out"], f"icon-{n}.png"), n, a["label"], a["light"])
         print(a["out"], count, "Einträge")
+    build_start(sw)
+
+
+def build_start(sw):
+    """Startseite: großer Button für Alltag 300, darunter das Menü mit allen Trainern."""
+    html = open("src/start.html", encoding="utf-8").read().replace("{{MENU}}", menu(".", start=True))
+    open("index.html", "w", encoding="utf-8").write(html)
+    open("sw.js", "w", encoding="utf-8").write(
+        sw.replace("{{CACHE}}", f"start-v{VERSION}").replace(',"vocab.js"', ""))
+    manifest = dict(name="Vokabeltrainer", short_name="Vokabeln", start_url="./", scope="./",
+                    display="standalone", background_color="#eef0f3", theme_color="#1f4fb5", lang="de",
+                    icons=[dict(src=f"icon-{n}.png", sizes=f"{n}x{n}", type="image/png", purpose="any maskable")
+                           for n in (192, 512)])
+    with open("manifest.webmanifest", "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    for n in (192, 512):
+        icon(f"icon-{n}.png", n, "DE", "#1f4fb5")
+    print(". Startseite")
 
 
 if __name__ == "__main__":
