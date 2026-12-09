@@ -1,7 +1,7 @@
 """Builds the three vocab trainers from src/ and the CSV lists.
 
 Run from the repository root:  python3 tools/build.py
-Outputs: ./ (Englisch), ./kroatisch/, ./spanisch/
+Outputs: ./ (Englisch), ./kroatisch/, ./spanisch/, ./alltag/ (300 Alltagswörter in drei Sprachen)
 """
 import csv
 import json
@@ -19,8 +19,43 @@ APPS = [
     dict(code="es", out="spanisch", csv="vokabeln-es.csv", name="Spanisch", tts="es-ES",
          title="Spanisch A2", short="Spanisch", key="vokabeln.es.v1", cache="spanisch",
          label="ES·DE", light="#a34a06", dark="#f6ad55", dark_ink="#2b1600"),
+    dict(code="all", out="alltag", csv="vokabeln-alltag.csv", name="Alle drei", tts="", multi=True,
+         title="Alltag 300", short="Alltag", key="vokabeln.alltag.v1", cache="alltag",
+         label="3×", light="#1d6b4f", dark="#6fd3a8", dark_ink="#062218"),
 ]
-VERSION = "3"
+VERSION = "4"
+SPEECH = {"en": ("Englisch", "en-GB"), "hr": ("Kroatisch", "hr-HR"), "es": ("Spanisch", "es-ES")}
+PATHS = {".": "", "kroatisch": "kroatisch/", "spanisch": "spanisch/", "alltag": "alltag/"}
+
+
+def rel(frm, to):
+    """Link from one app's folder to another app's folder."""
+    return ("" if frm == "." else "../") + PATHS[to] if PATHS[to] or frm != "." else "./"
+
+
+def links(a):
+    if a.get("multi"):
+        others = "".join(f'<a class="linkbtn" href="{rel(a["out"], x["out"])}">{x["name"]}</a>'
+                         for x in APPS if not x.get("multi"))
+        return ('<div class="panel links"><h2>Die großen Trainer</h2><div class="row">' + others + '</div></div>')
+    return (f'<a class="linkbtn" href="{rel(a["out"], "alltag")}">🌍 Alltag 300 in drei Sprachen'
+            '<small>Deutsch → Englisch · Kroatisch · Spanisch</small></a>')
+
+
+def multi_data(path):
+    rows = list(csv.reader(open(path, encoding="utf-8"), delimiter=";"))[1:]
+    groups = []
+    for r in rows:
+        if r[4] not in groups:
+            groups.append(r[4])
+    data = {}
+    for i, code in enumerate(("en", "hr", "es")):
+        name, tts = SPEECH[code]
+        data[code] = dict(name=name, title="Alltag 300", tts=tts, rec=tts, groups=groups,
+                          words=[[r[1 + i], r[0], groups.index(r[4])] for r in rows])
+    data["all"] = dict(name="Alle drei", title="Alltag 300", tts="", rec="", groups=groups, multi=["en", "hr", "es"],
+                       words=[[[r[1], r[2], r[3]], r[0], groups.index(r[4])] for r in rows])
+    return data, len(rows)
 
 
 def load_words(path):
@@ -56,17 +91,23 @@ def main():
     sw = open("src/sw.js", encoding="utf-8").read()
     for a in APPS:
         os.makedirs(a["out"], exist_ok=True)
-        words, groups = load_words(a["csv"])
-        data = {a["code"]: dict(name=a["name"], title=a["title"], tts=a["tts"], rec=a["tts"],
-                                words=words, groups=groups)}
+        if a.get("multi"):
+            data, count = multi_data(a["csv"])
+            extra = 'window.VOCAB_DEFAULT="all";\n'
+        else:
+            words, groups = load_words(a["csv"])
+            data = {a["code"]: dict(name=a["name"], title=a["title"], tts=a["tts"], rec=a["tts"],
+                                    words=words, groups=groups)}
+            count, extra = len(words), ""
         with open(os.path.join(a["out"], "vocab.js"), "w", encoding="utf-8") as f:
-            f.write("window.VOCAB=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+            f.write("window.VOCAB=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n" + extra)
         accent = ("" if a["code"] == "en" else
                   f':root{{--accent:{a["light"]}}}'
                   f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--accent:{a["dark"]};--accent-ink:{a["dark_ink"]}}}}}'
                   f':root[data-theme="dark"]{{--accent:{a["dark"]};--accent-ink:{a["dark_ink"]}}}\n')
         html = (app.replace("{{TITLE}}", a["title"]).replace("{{THEME}}", a["light"])
-                .replace("{{STORAGE_KEY}}", a["key"]).replace("{{ACCENT_CSS}}", accent))
+                .replace("{{STORAGE_KEY}}", a["key"]).replace("{{ACCENT_CSS}}", accent)
+                .replace("{{LINKS}}", links(a)))
         open(os.path.join(a["out"], "index.html"), "w", encoding="utf-8").write(html)
         open(os.path.join(a["out"], "sw.js"), "w", encoding="utf-8").write(
             sw.replace("{{CACHE}}", f'{a["cache"]}-v{VERSION}'))
@@ -78,7 +119,7 @@ def main():
             json.dump(manifest, f, ensure_ascii=False, indent=2)
         for n in (192, 512):
             icon(os.path.join(a["out"], f"icon-{n}.png"), n, a["label"], a["light"])
-        print(a["out"], len(words), "Einträge")
+        print(a["out"], count, "Einträge")
 
 
 if __name__ == "__main__":
