@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e6170">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Kfz-Gutachter</title>
+<meta name="claude:search" content="Lerntrainer für Kfz-Sachverständige mit Karteikasten, Quiz und Rechenübungen. Man lernt Fachbegriffe wie Wiederbeschaffungswert, Restwert, Wiederbeschaffungsaufwand, Reparaturaufwand, Wertminderung und Schadensklassen mit Lernkarten, Multiple-Choice-Fragen, zufälligen Schadensfällen und einem Hörmodus. Schlichte Karteikarten-Optik in Petrol.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Same look as the Vokabeltrainer: one narrow column of index cards, Karteikasten on the home screen.
+   Cards here are Begriff/Frage → Erklärung; plus a multiple-choice quiz and generated Schadensfälle. */
+:root{
+  --bg:#eef0f3; --paper:#ffffff; --ink:#1b2433; --muted:#5d6878; --line:#d5dae2;
+  --accent:#0e6170; --accent-ink:#ffffff; --marker:#f4d03f; --marker-ink:#2b2400;
+  --good:#1d7a45; --bad:#b3362c; --good-bg:#e3f3e9; --bad-bg:#f8e4e1; --rule:#e8a3a3;
+  --f-word:"Literata",Georgia,"Times New Roman",serif;
+  --f-ui:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --paper:#1c222c; --ink:#e7ebf1; --muted:#9aa5b5; --line:#2f3743;
+  --accent:#5fcfdf; --accent-ink:#032026; --marker:#e9c53a; --marker-ink:#231c00;
+  --good:#5fd08f; --bad:#ff8a7d; --good-bg:#173226; --bad-bg:#3a1f1c; --rule:#6b3a3a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --paper:#1c222c; --ink:#e7ebf1; --muted:#9aa5b5; --line:#2f3743;
+  --accent:#5fcfdf; --accent-ink:#032026; --marker:#e9c53a; --marker-ink:#231c00;
+  --good:#5fd08f; --bad:#ff8a7d; --good-bg:#173226; --bad-bg:#3a1f1c; --rule:#6b3a3a; color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:16px;line-height:1.45;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:560px;margin:0 auto;padding-inline:16px;padding-block:12px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-word);font-weight:600;font-size:1.35rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font-family:var(--f-ui);font-weight:400;font-size:.78rem;color:var(--muted);letter-spacing:.02em}
+h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0;font-weight:700}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 14px;min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.chip{border-radius:999px;padding:6px 14px;min-height:36px;font-size:.9rem;white-space:nowrap}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted)}
+select,input[type=text],input[type=search]{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;height:46px;width:100%;box-sizing:border-box}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.topics button[aria-pressed="true"],.profiles button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.box{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-items:end}
+.fach{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fach .stack{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px 6px 3px 3px;height:64px;position:relative;overflow:hidden}
+.fach .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accent);opacity:.85}
+.fach.neu .fill{background:var(--muted);opacity:.45}
+.fach b{font-variant-numeric:tabular-nums;font-size:.95rem}
+.fach span{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.1}
+.due{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.95rem}
+.due strong{font-variant-numeric:tabular-nums}
+.mark{background:var(--marker);color:var(--marker-ink);padding:0 .25em;border-radius:3px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button{min-height:64px;font-size:1.02rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.actions button small{font-weight:400;font-size:.78rem;opacity:.85}
+details.panel summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::after{content:"+";color:var(--muted)}
+details[open].panel summary::after{content:"–"}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+/* Karte */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(20,30,50,.08);padding:20px 20px 24px;position:relative;min-height:200px;display:flex;flex-direction:column;gap:12px}
+.card::before{content:"";position:absolute;left:0;right:0;top:51px;border-top:2px solid var(--rule)}
+.card .meta{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted);height:30px;gap:8px}
+.lang{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.72rem}
+.word{font-family:var(--f-word);font-size:clamp(1.3rem,5.6vw,1.75rem);line-height:1.3;margin:14px 0 0;overflow-wrap:anywhere;text-wrap:balance}
+.answer{font-size:1.06rem;line-height:1.55;border-top:1px dashed var(--line);padding-top:12px;overflow-wrap:anywhere}
+.answer b{color:var(--accent)}
+.answer ul{margin:4px 0 0;padding-left:1.2em}
+.speak{min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:999px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grade button{min-height:60px;font-weight:700;font-size:1.05rem}
+.yes{background:var(--good-bg);color:var(--good);border-color:var(--good)}
+.no{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem}
+/* Quiz und Fall */
+.opts{display:flex;flex-direction:column;gap:10px}
+.opts button{text-align:left;min-height:52px;font-size:1rem;line-height:1.35;display:flex;gap:10px;align-items:flex-start}
+.opts button .k{flex:none;width:1.6em;height:1.6em;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+.opts button.right{background:var(--good-bg);border-color:var(--good);color:var(--good);font-weight:700}
+.opts button.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.opts button:disabled{cursor:default;opacity:1}
+.explain{border-left:4px solid var(--accent);background:var(--bg);border-radius:0 10px 10px 0;padding:10px 12px;font-size:.95rem}
+.explain .v{font-weight:700;margin-right:4px}
+.explain .v.ok{color:var(--good)} .explain .v.no{color:var(--bad)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-variant-numeric:tabular-nums;margin-top:6px}
+.facts dt{color:var(--muted)} .facts dd{margin:0;text-align:right;font-weight:700}
+.steps{display:flex;gap:6px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--accent)} .steps i.ok{background:var(--good)} .steps i.no{background:var(--bad)}
+/* Hörmodus */
+.ring{width:110px;height:110px;margin:4px auto 0;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .bgc{stroke:var(--line)} .ring .fg{stroke:var(--marker);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums}
+.phase{text-align:center;color:var(--muted);font-size:.95rem;min-height:1.4em}
+.ctrl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+/* Liste, Formeln */
+.list{display:flex;flex-direction:column;max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.list div{padding:10px 12px;border-bottom:1px solid var(--line);font-size:.93rem}
+.list div:last-child{border-bottom:0}
+.list b{display:block;font-family:var(--f-word);font-weight:600;margin-bottom:2px}
+.list small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:.68rem;font-weight:700}
+.formula{display:flex;flex-direction:column;gap:10px}
+.formula div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.formula b{font-family:var(--f-word);font-weight:600;color:var(--accent)}
+.formula p{margin:2px 0 0;font-size:.9rem;color:var(--muted)}
+.scale{display:flex;flex-direction:column;gap:6px;font-size:.92rem}
+.scale div{display:grid;grid-template-columns:7.5em 1fr;gap:10px;align-items:baseline;border:0;padding:0}
+.scale span:first-child{font-variant-numeric:tabular-nums;color:var(--muted)}
+.done{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.done .big{font-family:var(--f-word);font-size:1.6rem}
+.profiles{display:flex;flex-wrap:wrap;gap:8px}
+.menu a{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;min-height:44px;box-sizing:border-box}
+.menu a small{color:var(--muted);font-size:.82rem;font-weight:400}
+.menu a[aria-current="page"]{border-color:var(--accent);border-width:2px;font-weight:700}
+.menu a.special{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.menu a.special small{color:inherit;opacity:.85}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <h1 id="title">Kfz-Gutachter<small id="sub"></small></h1>
+    <div class="row" style="gap:8px;flex-wrap:nowrap">
+      <button class="chip" id="whoBtn" aria-label="Lernende Person wechseln">👤 <span id="whoName">Ich</span></button>
+      <button class="chip" id="menuBtn" aria-label="Menü: alle Trainer" aria-expanded="false">☰ Menü</button>
+    </div>
+  </header>
+  <nav class="panel menu" id="menu" hidden aria-label="Alle Trainer">
+    <h2>Alle Trainer</h2>
+    {{MENU}}
+  </nav>
+
+  <!-- HOME -->
+  <section id="home" style="display:flex;flex-direction:column;gap:16px">
+    <div class="panel" id="whoPanel" hidden>
+      <h2>Wer lernt gerade?</h2>
+      <p class="hint">Jede Person hat ihren eigenen Lernstand auf diesem Gerät.</p>
+      <div class="profiles" id="profiles"></div>
+      <div class="row">
+        <input type="text" id="newName" placeholder="Neuer Name" maxlength="20" style="flex:1 1 160px" aria-label="Neuer Name">
+        <button id="addName">Hinzufügen</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Thema</h2>
+      <div class="topics" id="topics" role="group" aria-label="Thema"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Dein Karteikasten</h2>
+      <div class="box" id="box"></div>
+      <div class="due"><span>Heute fällig: <strong class="mark" id="dueN">0</strong></span><span>Noch neu: <strong id="newN">0</strong></span></div>
+      <p class="hint">Gewusste Karten wandern ein Fach weiter und kommen später wieder (nach 1, 3, 7, 14 und 30 Tagen). Nicht gewusste gehen zurück in Fach 1.</p>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="startCards">Karten lernen<small>Frage → Erklärung</small></button>
+      <button class="primary" id="startQuiz">Quiz<small>10 Fragen, 4 Antworten</small></button>
+      <button class="primary" id="startCase">🚗 Schadensfall<small>Rechnen und einordnen</small></button>
+      <button class="primary" id="startListen">🔊 Hörmodus<small>z. B. beim Autofahren</small></button>
+    </div>
+    <p class="hint">Eine Portion hat 7 Karten. Das Quiz und die Schadensfälle zählen nicht für den Karteikasten, sie sind zum Üben und Prüfen.</p>
+
+    <details class="panel">
+      <summary>Formeln und Grenzen auf einen Blick</summary>
+      <div class="formula">
+        <div><b>Reparaturaufwand = Reparaturkosten + merkantiler Minderwert</b><p>RK + MW · gebraucht bei fiktiver Abrechnung eines Reparaturschadens</p></div>
+        <div><b>Wiederbeschaffungsaufwand = Wiederbeschaffungswert − Restwert</b><p>WBA = WBW − RW · die „Zuzahlung“, gebraucht bei fiktiver Abrechnung auf Totalschadenbasis</p></div>
+        <div><b>Schadensklasse: RK + MW im Vergleich</b>
+          <div class="scale" style="margin-top:6px;border:0;padding:0">
+            <div><span>bis WBA</span><span>Reparaturschaden</span></div>
+            <div><span>über WBA, bis WBW</span><span>wirtschaftlicher Totalschaden</span></div>
+            <div><span>über WBW, bis 130 %</span><span>Totalschaden, Reparatur nach 130-%-Regel möglich</span></div>
+            <div><span>über 130 % WBW</span><span>Totalschaden, Abrechnung nur auf WBA-Basis</span></div>
+          </div></div>
+        <div><b>Restwert ermitteln ab RK &gt; 50 % des WBW</b><p>bei Reparaturwunsch; bei fiktiver Abrechnung immer</p></div>
+        <div><b>Differenzbesteuerung ≈ 2,4 % MwSt. im Preis</b><p>Regelbesteuert 19 % · steuerneutral (Privatmarkt) 0 %</p></div>
+        <div><b>Relevante Reparaturkosten = 2/3 der Netto-Reparaturkosten</b><p>Einflussgröße bei der Wertminderung</p></div>
+      </div>
+    </details>
+
+    <details class="panel" id="settings">
+      <summary>Einstellungen</summary>
+      <label class="field">Bedenkzeit im Hörmodus: <strong id="pauseV" style="color:var(--ink)">8 s</strong>
+        <input type="range" id="pause" min="3" max="20" step="1" value="8">
+      </label>
+      <label class="field">Sprechtempo: <strong id="rateV" style="color:var(--ink)">1.00</strong>
+        <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="1">
+      </label>
+      <label class="field">Stimme <select id="voiceDe"></select></label>
+      <button id="testVoice">Stimme testen</button>
+      <button id="resetProgress">Lernstand zurücksetzen</button>
+      <div class="row" id="resetConfirm" hidden>
+        <span class="hint" style="flex:1 1 160px" id="resetText"></span>
+        <button class="no" id="resetYes">Ja, zurücksetzen</button><button id="resetNo">Abbrechen</button>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary>Alle Karten durchsuchen</summary>
+      <input type="search" id="search" placeholder="Suchen, z. B. Restwert oder 130" aria-label="Karten durchsuchen">
+      <div class="list" id="list"></div>
+      <p class="hint">Tippe auf eine Karte, um sie anzuhören.</p>
+    </details>
+    <p class="hint">Inhalte: deine sechs Unterlagen zu Reparaturaufwand, Restwert, Schadensklassen, Wertminderung, Wiederbeschaffungsaufwand und Wiederbeschaffungswert (Quelle dort u. a. IWW-Institut).</p>
+  </section>
+
+  <!-- CARDS -->
+  <section id="cards" hidden style="flex-direction:column;gap:14px">
+    <div class="topbar"><button id="cardsBack">← Zurück</button><span class="count" id="cCount"></span></div>
+    <div class="progress"><i id="cProg"></i></div>
+    <div class="card">
+      <div class="meta"><span class="lang" id="cTopic"></span><button class="speak" id="cSpeak" aria-label="Vorlesen">🔊 Vorlesen</button></div>
+      <div class="word" id="cWord"></div>
+      <div class="answer" id="cAnswer" hidden></div>
+    </div>
+    <button class="primary" id="cShow" style="min-height:60px">Lösung zeigen</button>
+    <div id="cGrade" class="grade" hidden>
+      <button class="no" id="cNo">✗ Nicht gewusst</button>
+      <button class="yes" id="cYes">✓ Gewusst</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" hidden style="flex-direction:column;gap:14px">
+    <div class="topbar"><button id="quizBack">← Zurück</button><span class="count" id="qCount"></span></div>
+    <div class="progress"><i id="qProg"></i></div>
+    <div class="card">
+      <div class="meta"><span class="lang" id="qTopic"></span><span id="qScore" class="count"></span></div>
+      <div class="word" id="qWord"></div>
+    </div>
+    <div class="opts" id="qOpts"></div>
+    <div class="explain" id="qExplain" hidden></div>
+    <button class="primary" id="qNext" hidden style="min-height:56px">Weiter</button>
+  </section>
+
+  <!-- FALL -->
+  <section id="case" hidden style="flex-direction:column;gap:14px">
+    <div class="topbar"><button id="caseBack">← Zurück</button><span class="count" id="fScore"></span></div>
+    <div class="steps" id="fSteps"><i></i><i></i><i></i></div>
+    <div class="card">
+      <div class="meta"><span class="lang" id="fHead">Schadensfall</span><span class="count">Privat · brutto</span></div>
+      <dl class="facts" id="fFacts"></dl>
+      <div class="word" id="fQ" style="font-size:clamp(1.15rem,5vw,1.45rem);margin-top:6px"></div>
+    </div>
+    <div class="opts" id="fOpts"></div>
+    <div class="explain" id="fExplain" hidden></div>
+    <button class="primary" id="fNext" hidden style="min-height:56px">Weiter</button>
+  </section>
+
+  <!-- LISTEN -->
+  <section id="listen" hidden style="flex-direction:column;gap:14px">
+    <div class="topbar"><button id="lBack">■ Beenden</button><span class="count" id="lCount"></span></div>
+    <div class="progress"><i id="lProg"></i></div>
+    <div class="card">
+      <div class="meta"><span class="lang" id="lTopic"></span><span id="lBox" class="count"></span></div>
+      <div class="word" id="lWord"></div>
+      <div class="answer" id="lAnswer" hidden></div>
+    </div>
+    <div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div class="num" id="ringNum"></div></div>
+    <div class="phase" id="lPhase" aria-live="polite"></div>
+    <div class="grade">
+      <button class="no" id="lNo">✗ Nicht gewusst</button>
+      <button class="yes" id="lYes">✓ Gewusst</button>
+    </div>
+    <div class="ctrl">
+      <button id="lRepeat">↺ Nochmal</button>
+      <button id="lPause">⏸ Pause</button>
+      <button id="lSkip">Weiter ⏭</button>
+    </div>
+    <p class="hint">Die Frage wird vorgelesen, dann hast du Bedenkzeit, dann kommt die Erklärung. Tippe ✓ oder ✗, damit die Karte ins richtige Fach wandert. Ohne Tippen bleibt sie, wo sie war.</p>
+  </section>
+
+  <!-- DONE -->
+  <section id="done" hidden>
+    <div class="panel done">
+      <div class="big" id="dTitle">Portion geschafft</div>
+      <p id="dText" style="margin:0"></p>
+      <div class="actions" style="width:100%">
+        <button id="dHome">Übersicht</button>
+        <button class="primary" id="dMore">Weiter</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- Inhalte (aus den sechs Unterlagen) ---------- */
+const TOPICS=["Schadensklassen","Wiederbeschaffungswert","Wiederbeschaffungsaufwand","Restwert","Reparaturaufwand","Wertminderung"];
+/* Karten: [Thema, Frage, Antwort]. In Antworten: **fett**, Zeilen mit "• " werden zur Liste. */
+const CARDS=[
+[0,"Welche Grundfrage klärt die Schadensklasse?","Ob ein **Reparaturschaden** oder ein **Totalschaden** vorliegt, also: Ist die Reparatur günstiger oder die Beschaffung eines gleichwertigen Ersatzfahrzeugs? Der Gutachter ermittelt die Kosten beider Fälle aus Sicht des Fahrzeughalters."],
+[0,"Was bedeuten RK, MW, WBW, WBA und RW?","• RK = Reparaturkosten\n• MW = Minderwert\n• WBW = Wiederbeschaffungswert\n• WBA = Wiederbeschaffungsaufwand\n• RW = Restwert"],
+[0,"Was rechnet der Sachverständige für den Reparaturfall zusammen?","**Reparaturkosten + Minderwert.** Der Halter müsste die Reparatur zahlen und den verminderten Wert seines Fahrzeugs in Kauf nehmen (Quelle: BGH)."],
+[0,"Was ermittelt der Sachverständige für den Totalschadenfall?","Den **Wert des Fahrzeugs vor dem Unfall**. Bis zu diesem Wert darf ein gleichwertiges Ersatzfahrzeug kosten, deshalb heißt er **Wiederbeschaffungswert**."],
+[0,"Wann liegt ein Reparaturschaden vor?","Wenn **Reparaturkosten + Minderwert** unter dem Wiederbeschaffungswert liegen und auch unter dem Wiederbeschaffungsaufwand (WBW − Restwert). Dann ist die Reparatur die günstigste Lösung."],
+[0,"Wann liegt ein „echter“ Totalschaden vor?","Wenn **Reparaturkosten + Minderwert über dem Wiederbeschaffungswert** liegen. Ein gleichwertiges Ersatzfahrzeug ist dann günstiger als die Reparatur."],
+[0,"Was ist ein wirtschaftlicher Totalschaden?","Reparaturkosten + Minderwert liegen\n• **unter dem Wiederbeschaffungswert**, aber\n• **über dem Wiederbeschaffungsaufwand** (WBW − Restwert).\nAm günstigsten wäre dann: Wrack verkaufen und Ersatzfahrzeug kaufen."],
+[0,"Darf bei einem wirtschaftlichen Totalschaden trotzdem repariert werden?","**Ja.** Auch beim wirtschaftlichen Totalschaden hat der Anspruchsteller das Recht, das Fahrzeug reparieren zu lassen."],
+[0,"Wirtschaftlicher Totalschaden und fiktive Abrechnung: Was zahlt die Versicherung?","Nur den **Wiederbeschaffungsaufwand** (die „Zuzahlung“), weil der Geschädigte das Wrack selbst verkaufen könnte und sich laut Gesetz nicht am Schaden bereichern darf."],
+[0,"130-%-Regel: Welche zwei Bedingungen gelten?","Im Haftpflichtschadenfall darf trotz Totalschaden repariert werden, wenn\n• **Reparaturkosten + Minderwert unter 130 % des WBW** liegen und\n• der Anspruchsteller nachweist, dass er das Fahrzeug **mindestens 6 Monate weiter nutzt**."],
+[0,"Wie wird bei der 130-%-Regel oft reguliert?","Zuerst auf **Totalschadenbasis**. Sobald der Nutzungsnachweis (6 Monate) erbracht ist, werden die **restlichen Reparaturkosten** ausgezahlt."],
+[0,"130-%-Grenze: Wann ersetzt der BGH Reparaturkosten über dem WBA? (BGH 3.3.2009, VI ZR 100/08)","Nur wenn **fachgerecht und im Umfang des Gutachtens** repariert wurde und die Kosten **konkret angefallen** sind (oder nachweisbar wertmäßig über dem WBA repariert wurde). Sonst ist der Anspruch auf den **Wiederbeschaffungsaufwand** beschränkt."],
+[0,"Spielt die Qualität der Reparatur eine Rolle, wenn die geschätzten RK unter dem WBW liegen?","**Nein.** Dann können die geschätzten Reparaturkosten bis zur Höhe des WBW **ohne Abzug des Restwerts** verlangt werden (BGH 3.3.2009, VI ZR 100/08)."],
+[0,"Welche „alternative Definition“ des wirtschaftlichen Totalschadens gibt es, und warum rät man davon ab?","Manche verstehen darunter, dass die **Reparaturkosten den WBW übersteigen**. Davon wird abgeraten, weil dieser Fall schon vom **„echten“ Totalschaden** abgedeckt ist."],
+[0,"Brutto- oder Nettowerte beim Vergleich Reparatur gegen Ersatzfahrzeug?","• **Privatleute: Bruttowerte**\n• **Vorsteuerabzugsberechtigte Unternehmer: Nettowerte** (Netto-WBA, Netto-WBW, Netto-Restwert)\nEntscheidend ist immer die Sicht des Geschädigten (OLG München 01.12.2017, 10 U 3025/17)."],
+[0,"Warum kann die Schadensklasse beim selben Schaden für Privatmann und Unternehmer verschieden sein?","Bei **älteren Fahrzeugen**, die differenzbesteuert oder ganz ohne MwSt. gehandelt werden, ändert sich das Verhältnis Reparaturkosten zu WBW, je nachdem ob **brutto oder netto** verglichen wird."],
+[0,"Was wird bei der Schadensklasse mit dem WBW verglichen, und was bleibt außen vor?","Verglichen wird die Summe aus **Reparaturkosten + Minderwert**. **Wertverbesserung und Abzüge neu für alt** werden nicht berücksichtigt (BGH 15.10.1991, VI ZR 314/90)."],
+
+[1,"Was ist der Wiederbeschaffungswert?","Der Preis, den der Geschädigte zahlen müsste, um ein **gleichwertiges Fahrzeug wie vor dem Unfall** von einem **seriösen Händler** zu kaufen."],
+[1,"Welche drei Besteuerungsarten gibt es beim WBW?","• **Regelbesteuert** (19 % MwSt.)\n• **Differenzbesteuert** (ca. 2,4 % MwSt. im Preis)\n• **Steuerneutral** (Privatmarkt, keine MwSt.)"],
+[1,"Welche Fahrzeuge sind regelbesteuert?","• **Nutzfahrzeuge** (LKW, Transporter, Gabelstapler) und **gewerbliche Sonderfahrzeuge** wie Taxen, unabhängig vom Alter\n• **neue und junge Fahrzeuge**, z. B. Jahreswagen aus Firmenflotten oder von Mietwagenfirmen\nSie werden mit 19 % MwSt. gehandelt."],
+[1,"Welche Fahrzeuge sind differenzbesteuert, und warum?","Meist **zwei- bis dreijährige** Fahrzeuge, die überwiegend von **Privatleuten an Händler** verkauft werden. Der Händler kann keine Vorsteuer ziehen und versteuert nur seine Spanne."],
+[1,"Wie viel MwSt. steckt in einem differenzbesteuerten WBW?","Etwa **2,4 %** vom Endpreis: Handelsspanne (ca. 12,5 %) × 19 % MwSt."],
+[1,"Welche Fahrzeuge sind steuerneutral?","**Ältere Fahrzeuge (meist ab zehn Jahren)**, die überwiegend am **Privatmarkt** gehandelt werden. Hier fällt keine MwSt. an."],
+[1,"Wonach ordnet der Sachverständige die Besteuerung des WBW ein?","Nach der **überwiegenden Wahrscheinlichkeit**, mit der das Fahrzeug auf dem Gebrauchtwagenmarkt gehandelt wird (BGH 9.5.2006, VI ZR 225/05). Meist bei Händlern, nur wenige privat → **differenzbesteuert**."],
+[1,"Grundregel: Wann muss der Versicherer die MwSt. erstatten?","**Fällt die MwSt. tatsächlich an, muss er sie erstatten.** Fällt sie nicht an, z. B. bei fiktiver Abrechnung, muss er sie nicht erstatten."],
+[1,"Wer zählt beim WBW wie ein Privatmann (kein Vorsteuerabzug)?","**Privatpersonen** und Unternehmer ohne Vorsteuerabzug, z. B. **Kleinunternehmer, Ärzte, Versicherungsvertreter**."],
+[1,"Privatmann, regelbesteuertes Fahrzeug: fiktive gegen reale Abrechnung?","• **Fiktiv:** Der Versicherer darf die **volle MwSt.** aus dem WBW herausrechnen.\n• **Real:** Der Versicherer zahlt den **vollen WBW inklusive MwSt.**"],
+[1,"Privatmann, differenzbesteuertes Fahrzeug: fiktive gegen reale Abrechnung?","• **Fiktiv:** Der Versicherer darf die geschätzte MwSt. abziehen, **ca. 2,4 %** vom Endpreis (BGH VI ZR 225/05).\n• **Real:** voller WBW inklusive MwSt."],
+[1,"Privatmann, steuerneutrales Fahrzeug: Was gilt bei der MwSt.?","Die Frage nach einem MwSt.-Abzug **stellt sich gar nicht**, weil das Fahrzeug am Privatmarkt ohne MwSt. gehandelt wird."],
+[1,"Unternehmer mit Vorsteuerabzug, regelbesteuertes Fahrzeug: Was erstattet der Versicherer?","Nur den **WBW netto**. Die MwSt. auf der Rechnung für das Ersatzfahrzeug bekommt der Unternehmer vom **Finanzamt** zurück."],
+[1,"Unternehmer mit Vorsteuerabzug, differenzbesteuertes Fahrzeug: fiktiv gegen real?","• **Fiktiv:** nur **netto**, die ca. 2,4 % werden nicht gezahlt.\n• **Real:** der **volle Bruttopreis**, denn auf einer Händlerrechnung mit Differenzbesteuerung ist keine MwSt. ausgewiesen, also kein Vorsteuerabzug möglich."],
+[1,"Unternehmer mit Vorsteuerabzug, steuerneutrales Fahrzeug: Was erstattet der Versicherer?","Den **vollen WBW**, weil keine MwSt. ausweisbar ist. Das gilt auch für vorsteuerabzugsberechtigte Unternehmer (LG Ulm 19.06.2013, 1 S 28/13)."],
+
+[2,"Wie berechnet man den Wiederbeschaffungsaufwand?","**WBA = Wiederbeschaffungswert − Restwert**"],
+[2,"Wofür braucht man den Wiederbeschaffungsaufwand?","Für die **fiktive Abrechnung auf Totalschadenbasis**. Außerdem ist er die Grenze zum wirtschaftlichen Totalschaden."],
+[2,"Warum bekommt der Kunde bei fiktiver Totalschadenabrechnung genau den WBA?","Bei realer Abrechnung bekäme er ein **Ersatzfahrzeug**, und das **Wrack** würde an einen Restwerthändler verkauft. Die **Differenz** ist der WBA, und genau die wird fiktiv ausgezahlt."],
+[2,"Wiederbeschaffungswert oder Wiederbeschaffungsaufwand: Was ist der Unterschied?","• **WBW:** Preis eines gleichwertigen Ersatzfahrzeugs\n• **WBA:** die „Zuzahlung“, wenn man das Wrack verkauft, also WBW − Restwert\nNicht verwechseln!"],
+
+[3,"Was ist der Restwert?","Der **Wert des verunfallten, nicht reparierten Fahrzeugs**."],
+[3,"Wozu wird der Restwert ermittelt?","Um festzustellen, ob ein **Reparaturschaden** oder ein **wirtschaftlicher Totalschaden** vorliegt."],
+[3,"Kunde will reparieren: Wann wird der Restwert ermittelt?","Meist nur, wenn die **Reparaturkosten über 50 % des WBW** liegen. Dann könnten Verkauf des Wracks plus Ersatzfahrzeug zusammen günstiger sein als die Reparatur."],
+[3,"Kunde will fiktiv abrechnen: Welche Auszahlung ergibt sich?","Der **geringere Betrag** aus\n• Reparaturkosten oder\n• Wiederbeschaffungswert − Restwert.\nDer Restwert sollte also ermittelt werden."],
+[3,"Wie ermittelt man den Restwert?","• **Abfrage am regionalen Markt** (telefonisch, schriftlich, persönlich)\n• **Inserat in Restwertbörsen** (AUTOonline, CARTV, car.casion, WinValue)\n• **fachmännische Schätzung**"],
+[3,"Regionaler oder überregionaler Restwert?","**Regional.** Der Anspruchsteller darf sich auf den regionalen Markt beziehen, auch wenn die Restwertbörse mehr bietet, sogar bei fiktiver Abrechnung (BGH 27.09.2016, VI ZR 673/15)."],
+[3,"Brutto oder netto: Wie steht der Restwert im Gutachten?","Immer als **Bruttopreis** inklusive ggf. anfallender Umsatzsteuer. Die tatsächliche Versteuerung hängt vom Eigentümer, also dem Verkäufer, ab."],
+[3,"Restwert bei einer Privatperson als Eigentümer?","Stets **brutto**. Die Privatperson führt keine MwSt. ab und darf keine ausweisen, also darf der Käufer auch nichts abziehen."],
+[3,"Restwert bei einem vorsteuerabzugsberechtigten Eigentümer?","Er muss die MwSt. ans Finanzamt abführen, maßgeblich ist der **Netto-Restwert**, also das, was ihm bleibt. Der Käufer überweist trotzdem den **Brutto-Restwert** (BGH 10.9.2014, IV ZR 379/13)."],
+
+[4,"Wie berechnet man den Reparaturaufwand?","**Reparaturaufwand = Reparaturkosten + merkantiler Minderwert**"],
+[4,"Wofür braucht man den Reparaturaufwand?","Für die **fiktive Abrechnung eines Reparaturschadens**."],
+[4,"Reparaturschaden, reale Abrechnung: Wer bekommt was?","Die **Werkstattrechnung** wird beglichen, und die gegnerische Versicherung zahlt den **merkantilen Minderwert** an den Anspruchsteller."],
+[4,"Reparaturschaden, fiktive Abrechnung: Was erhält der Kunde?","Das **Geld, das an die Werkstatt geflossen wäre**, plus den **merkantilen Minderwert**."],
+
+[5,"Was ist die merkantile Wertminderung?","Der **geringere Verkaufswert** eines fachgerecht reparierten Unfallfahrzeugs, weil der Markt Unfallwagen schlechter bewertet (Stigma). Der Geschädigte wird dafür entschädigt."],
+[5,"Wertminderung oder Minderwert: Was ist der Unterschied?","**Keiner.** Die Begriffe werden in der Fachwelt synonym verwendet."],
+[5,"Wer ermittelt den Minderwert?","Der **Sachverständige**."],
+[5,"Welche Berechnungsmodelle für die Wertminderung gibt es?","• Hamburger Modell\n• Ruhkopf/Sahm\n• BVSK\n• MFM\n• Halbgewachs\n• Dr. Trömner\n• Bremer Formel\n• TÜV-Modell (neu, in Erprobung)\n• Sachverständigen-Modell"],
+[5,"Welche Einflussgrößen hat die Wertminderung?","• Wiederbeschaffungswert, Neupreis\n• Alter, Laufleistung, Vorschäden\n• Reparaturkosten gesamt und relevante (erhebliche) Reparaturkosten\n• Schadenintensität\n• Veräußerungswert, Marktgängigkeit\n• Besitzerwechsel"],
+[5,"Was sind die relevanten (erheblichen) Reparaturkosten?","**2/3 der Netto-Reparaturkosten.**"],
+[5,"Was ist die technische Wertminderung?","Die **tatsächlichen materiellen Schäden bzw. die Nutzungsminderung**, im Unterschied zur merkantilen Wertminderung (Marktstigma)."],
+[5,"Beispiel: zwei gleiche Autos beim Händler, eins mit repariertem Unfall. Was zeigt das?","Für den Unfallwagen zahlt niemand den gleichen Preis. Genau diesen **Preisnachteil beim späteren Verkauf** gleicht die merkantile Wertminderung aus."]
+];
+/* Quiz: [Thema, Frage, richtige Antwort, falsch, falsch, falsch, Erklärung] */
+const QUIZ=[
+[0,"RK + MW liegen über dem Wiederbeschaffungswert. Welche Schadensklasse?","Totalschaden","Reparaturschaden","Wirtschaftlicher Totalschaden","Bagatellschaden","Ist die Reparatur samt Minderwert teurer als ein gleichwertiges Ersatzfahrzeug, liegt ein (echter) Totalschaden vor."],
+[0,"RK + MW liegen unter dem WBW, aber über dem WBA. Welche Schadensklasse?","Wirtschaftlicher Totalschaden","Reparaturschaden","Echter Totalschaden","Fall der 130-%-Regel","Wrack verkaufen und Ersatzfahrzeug kaufen wäre günstiger als reparieren: wirtschaftlicher Totalschaden."],
+[0,"Bis zu welcher Grenze darf trotz Totalschaden repariert werden?","130 % des Wiederbeschaffungswerts","100 % des Wiederbeschaffungsaufwands","150 % des Wiederbeschaffungswerts","130 % des Restwerts","130-%-Regel: RK + MW unter 130 % des WBW, im Haftpflichtschadenfall."],
+[0,"Wie lange muss das Fahrzeug nach einer Reparatur nach der 130-%-Regel mindestens weiter genutzt werden?","6 Monate","3 Monate","12 Monate","24 Monate","Der Anspruchsteller muss nachweisen, dass er das Fahrzeug mindestens 6 Monate weiter nutzt."],
+[0,"Was wird zur Bestimmung der Schadensklasse mit dem WBW verglichen?","Reparaturkosten + Minderwert","Nur die Reparaturkosten","Reparaturkosten − Restwert","Reparaturkosten + Restwert","BGH 15.10.1991: Maßgeblich sind die Reparaturkosten einschließlich des verbleibenden Minderwerts."],
+[0,"Werden eine Wertverbesserung oder Abzüge neu für alt bei der Schadensklasse berücksichtigt?","Nein, sie bleiben außen vor","Ja, immer","Nur bei Unternehmern","Nur oberhalb der 130-%-Grenze","BGH 15.10.1991, VI ZR 314/90: Wertverbesserung und neu für alt werden nicht berücksichtigt."],
+[0,"Welche Werte werden bei einem vorsteuerabzugsberechtigten Unternehmer verglichen?","Nettowerte","Bruttowerte","Reparaturkosten netto, WBW brutto","Immer die Werte des Versicherers","Die Entscheidung fällt aus Sicht des Geschädigten. Der Unternehmer zahlt unterm Strich keine MwSt., also netto."],
+[0,"Welche Werte werden bei einer Privatperson verglichen?","Bruttowerte","Nettowerte","Werte ohne Minderwert","Nur der Restwert","Der Privatmann zahlt für Reparatur und Ersatzfahrzeug MwSt., also werden Bruttowerte verglichen."],
+[0,"Wirtschaftlicher Totalschaden, fiktive Abrechnung: Was zahlt die Versicherung?","Den Wiederbeschaffungsaufwand","Die Reparaturkosten","Den Wiederbeschaffungswert","Reparaturkosten + Minderwert","Er könnte das Wrack selbst verkaufen und darf sich nicht bereichern, also gibt es nur die Zuzahlung WBW − Restwert."],
+[0,"Darf der Anspruchsteller bei einem wirtschaftlichen Totalschaden reparieren lassen?","Ja","Nein, nie","Nur mit Zustimmung des Versicherers","Nur wenn RK unter 50 % des WBW","Auch beim wirtschaftlichen Totalschaden hat der Anspruchsteller das Recht zur Reparatur."],
+[0,"Wann spielt die Qualität der Reparatur keine Rolle?","Solange die geschätzten RK den WBW nicht übersteigen","Solange die RK unter 50 % des WBW liegen","Wenn das Fahrzeug älter als zehn Jahre ist","Bei jeder fiktiven Abrechnung","BGH 3.3.2009: Dann können die geschätzten RK bis zur Höhe des WBW ohne Abzug des Restwerts verlangt werden."],
+[0,"Warum rät man von der „alternativen Definition“ des wirtschaftlichen Totalschadens (RK über WBW) ab?","Der Fall ist schon vom echten Totalschaden abgedeckt","Weil sie gegen die 130-%-Regel verstößt","Weil sie nur für Unternehmer gilt","Weil sie den Restwert verdoppelt","RK über WBW ist bereits der „echte“ Totalschaden; eine zweite Bezeichnung dafür ist überflüssig."],
+
+[1,"Was beschreibt der Wiederbeschaffungswert?","Preis eines gleichwertigen Fahrzeugs wie vor dem Unfall beim seriösen Händler","Wert des unreparierten Wracks","Neupreis des Fahrzeugs","Privatverkaufspreis nach der Reparatur","WBW = was der Geschädigte für ein gleichwertiges Fahrzeug bei einem seriösen Händler zahlen müsste."],
+[1,"Ein acht Jahre altes Taxi: Wie ist der WBW besteuert?","Regelbesteuert (19 %)","Differenzbesteuert (ca. 2,4 %)","Steuerneutral","Gar nicht, Taxen sind befreit","Gewerbliche Sonderfahrzeuge wie Taxen werden unabhängig vom Alter zwischen Vorsteuerabzugsberechtigten gehandelt."],
+[1,"Ein zweieinhalb Jahre alter Pkw, meist von Privatleuten an Händler verkauft: Besteuerung?","Differenzbesteuert","Regelbesteuert","Steuerneutral","Kleinunternehmerregelung","Zwei- bis dreijährige Fahrzeuge kommen meist von Privat zum Händler: Differenzbesteuerung."],
+[1,"Ein zwölf Jahre alter Pkw: Wie ist der WBW typischerweise besteuert?","Steuerneutral (Privatmarkt)","Regelbesteuert","Differenzbesteuert","Mit 7 % MwSt.","Ältere Fahrzeuge (meist ab zehn Jahren) werden überwiegend privat gehandelt, ohne MwSt."],
+[1,"Wie viel MwSt. steckt ungefähr in einem differenzbesteuerten Preis?","ca. 2,4 %","19 %","7 %","12,5 %","Handelsspanne ca. 12,5 % × 19 % MwSt. ≈ 2,4 % vom Endpreis."],
+[1,"Privatmann, regelbesteuertes Fahrzeug, fiktive Abrechnung: Was darf der Versicherer?","Die volle MwSt. aus dem WBW herausrechnen","Muss den vollen WBW brutto zahlen","Nur 2,4 % abziehen","Nur den Restwert zahlen","Fällt keine MwSt. tatsächlich an, muss sie nicht erstattet werden: volle MwSt. raus."],
+[1,"Unternehmer mit Vorsteuerabzug, steuerneutrales Fahrzeug: Was erstattet der Versicherer?","Den vollen WBW","Den WBW abzüglich 19 %","Den WBW abzüglich 2,4 %","Nur den Wiederbeschaffungsaufwand","Keine MwSt. ausweisbar, also voller WBW, auch für den Unternehmer (LG Ulm, 1 S 28/13)."],
+[1,"Unternehmer mit Vorsteuerabzug, differenzbesteuertes Fahrzeug, reale Abrechnung?","Voller Bruttopreis","Nur netto","Brutto abzüglich 19 %","Gar nichts","Auf der Händlerrechnung ist keine MwSt. ausgewiesen, also kein Vorsteuerabzug: Versicherer zahlt brutto."],
+[1,"Unternehmer mit Vorsteuerabzug, regelbesteuertes Fahrzeug: Was erstattet der Versicherer?","Den WBW netto","Den WBW brutto","Den WBW abzüglich 2,4 %","Den WBA brutto","Die MwSt. der Ersatzbeschaffung holt sich der Unternehmer vom Finanzamt zurück."],
+[1,"Wer wird beim WBW wie ein Privatmann behandelt?","Kleinunternehmer, Ärzte, Versicherungsvertreter","Autohäuser","Speditionen mit Vorsteuerabzug","Jede GmbH","Diese Unternehmer sind nicht zum Vorsteuerabzug berechtigt."],
+[1,"Wonach richtet sich die Einordnung der Besteuerung?","Überwiegende Wahrscheinlichkeit, wie das Fahrzeug am Markt gehandelt wird","Wunsch des Geschädigten","Nur der Kilometerstand","Die Farbe der Zulassung","BGH 9.5.2006, VI ZR 225/05."],
+[1,"Grundregel zur MwSt.-Erstattung: Was stimmt?","Fällt MwSt. tatsächlich an, wird sie erstattet","MwSt. wird nie erstattet","MwSt. wird immer erstattet","Nur Unternehmer bekommen MwSt.","Fällt sie nicht an, etwa bei fiktiver Abrechnung, muss der Versicherer sie nicht erstatten."],
+
+[2,"Wie berechnet sich der Wiederbeschaffungsaufwand?","WBW − Restwert","WBW + Restwert","Reparaturkosten + Minderwert","Reparaturkosten − Restwert","WBA = Wiederbeschaffungswert − Restwert, die „Zuzahlung“."],
+[2,"Wofür wird der Wiederbeschaffungsaufwand gebraucht?","Fiktive Abrechnung auf Totalschadenbasis","Reale Abrechnung eines Reparaturschadens","Berechnung des Minderwerts","Inserat in der Restwertbörse","Fiktiv auf Totalschadenbasis wird der WBA ausgezahlt."],
+[2,"WBW 12.000 €, Restwert 3.000 €. Wie hoch ist der WBA?","9.000 €","15.000 €","12.000 €","3.000 €","12.000 − 3.000 = 9.000 €."],
+[2,"WBW 18.500 €, Restwert 6.200 €. Wie hoch ist der WBA?","12.300 €","24.700 €","6.200 €","11.300 €","18.500 − 6.200 = 12.300 €."],
+
+[3,"Was ist der Restwert?","Wert des verunfallten, nicht reparierten Fahrzeugs","Wert nach der Reparatur","Neupreis minus Abschreibung","Wert eines gleichwertigen Ersatzfahrzeugs","Restwert = Wert des Wracks im Unfallzustand."],
+[3,"Kunde will reparieren: Ab wann wird der Restwert meist ermittelt?","Wenn die RK über 50 % des WBW liegen","Immer, bei jedem Schaden","Nie","Erst über 130 % des WBW","Ab 50 % könnte Verkauf plus Ersatzfahrzeug günstiger sein."],
+[3,"Auf welchen Markt darf sich der Anspruchsteller beim Restwert beziehen?","Den regionalen Markt","Das bundesweit höchste Börsengebot","Den internationalen Markt","Den Händlereinkaufspreis des Versicherers","BGH 27.09.2016, VI ZR 673/15, sogar bei fiktiver Abrechnung."],
+[3,"Wie wird der Restwert im Gutachten angegeben?","Brutto, inkl. ggf. USt.","Netto","Brutto und netto nebeneinander","Ohne Steuerangabe als Schätzwert","Restwertbörsen und Gutachten nennen den Restwert stets brutto."],
+[3,"Vorsteuerabzugsberechtigter Eigentümer: Welcher Restwert ist für ihn maßgeblich?","Der Netto-Restwert","Der Brutto-Restwert","Brutto abzüglich 2,4 %","Gar keiner","Er muss die MwSt. abführen, ihm bleibt netto (BGH 10.9.2014, IV ZR 379/13)."],
+[3,"Welche gehört zu den genannten Restwertbörsen?","AUTOonline","Düsseldorfer Tabelle","Schwacke-Neupreisliste","Bremer Formel","Genannt sind AUTOonline, CARTV, car.casion und WinValue. Die Bremer Formel ist ein Modell für die Wertminderung."],
+[3,"Kunde rechnet fiktiv ab: Wie ergibt sich die Auszahlung?","Der geringere Wert aus RK oder WBW − Restwert","Immer die Reparaturkosten","Immer der WBW","Der höhere Wert aus RK oder WBW","Deshalb sollte bei fiktiver Abrechnung der Restwert ermittelt werden."],
+
+[4,"Wie berechnet sich der Reparaturaufwand?","Reparaturkosten + merkantiler Minderwert","Reparaturkosten − Restwert","WBW − Restwert","Reparaturkosten × 130 %","Reparaturaufwand = RK + MW."],
+[4,"Reparaturschaden, reale Abrechnung: Was passiert?","Werkstattrechnung wird bezahlt, Minderwert geht an den Anspruchsteller","Kunde bekommt den WBW","Versicherung verkauft das Wrack","Es wird nur der Minderwert gezahlt","Bei realer Abrechnung zahlt die gegnerische Versicherung die Rechnung und den merkantilen Minderwert."],
+[4,"Reparaturkosten 4.200 €, Minderwert 600 €. Wie hoch ist der Reparaturaufwand?","4.800 €","3.600 €","4.200 €","600 €","4.200 + 600 = 4.800 €."],
+[4,"Reparaturschaden, fiktive Abrechnung: Was erhält der Kunde?","Den Werkstattbetrag plus Minderwert","Nur den Minderwert","Den WBA","Nichts ohne Rechnung","Er bekommt das Geld, das an die Werkstatt geflossen wäre, plus den merkantilen Minderwert."],
+
+[5,"Was gleicht die merkantile Wertminderung aus?","Den geringeren Verkaufspreis eines reparierten Unfallwagens","Die Reparaturkosten","Den Nutzungsausfall","Den normalen Wertverlust durch Alter","Unfallwagen erzielen am Markt weniger, auch nach fachgerechter Reparatur."],
+[5,"Welcher Begriff ist ein Synonym für Wertminderung?","Minderwert","Restwert","Wiederbeschaffungsaufwand","Zeitwert","Wertminderung und Minderwert werden synonym verwendet."],
+[5,"Welches ist ein Modell zur Berechnung der Wertminderung?","Ruhkopf/Sahm","Düsseldorfer Tabelle","130-%-Regel","AUTOonline","Weitere: Hamburger Modell, BVSK, MFM, Halbgewachs, Dr. Trömner, Bremer Formel, TÜV-Modell, Sachverständigen-Modell."],
+[5,"Was sind die relevanten (erheblichen) Reparaturkosten?","2/3 der Netto-Reparaturkosten","1/2 der Brutto-Reparaturkosten","130 % der Reparaturkosten","Die Reparaturkosten ohne Lack","Relevante Reparaturkosten = 2/3 der Netto-Reparaturkosten."],
+[5,"Was beschreibt die technische Wertminderung?","Tatsächliche materielle Schäden bzw. Nutzungsminderung","Das Unfallwagen-Stigma am Markt","Den MwSt.-Abzug","Den Restwert","Technisch = tatsächlicher Schaden; merkantil = Marktwahrnehmung."],
+[5,"Wer ermittelt den Minderwert?","Der Sachverständige","Die Werkstatt","Der Käufer","Das Finanzamt","Die Ermittlung des Minderwerts ist Aufgabe des Sachverständigen."],
+[5,"Was ist KEINE Einflussgröße der Wertminderung?","Name des Unfallgegners","Alter","Laufleistung","Vorschäden","Einflussgrößen u. a.: WBW, Neupreis, Alter, Laufleistung, Vorschäden, Reparaturkosten, Schadenintensität, Marktgängigkeit, Besitzerwechsel."]
+];
+</script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const DAY=86400000;
+const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/DAY)};
+const INTERVAL=[0,1,3,7,14,30];
+const PORTION=7;
+const cards=CARDS.map((c,i)=>({i,t:c[0],q:c[1],a:c[2],key:TOPICS[c[0]]+"|"+c[1]}));
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}
+function rich(s){const lines=esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split("\n");let out="",inList=false;
+  for(const l of lines){if(l.startsWith("• ")){if(!inList){out+="<ul>";inList=true}out+="<li>"+l.slice(2)+"</li>"}
+    else{if(inList){out+="</ul>";inList=false}out+="<div>"+l+"</div>"}}
+  return out+(inList?"</ul>":"")}
+function plain(s){return s.replace(/\*\*/g,"").replace(/^• /gm,"")}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const eur=n=>n.toLocaleString("de-DE")+" €";
+
+/* ---------- storage (gleiche Form wie die Vokabeltrainer, damit die Startseite „heute fällig“ zählen kann) ---------- */
+const SKEY="kfz.gutachter.v1";
+let store=null;
+function newProfile(){return{v:2,state:{kfz:{q:{}}},settings:{topic:-1,pause:8,rate:1,voice:"",best:0,caseOk:0,caseN:0}}}
+function load(){try{store=JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e){store=null}
+  if(!store||!store.profiles){store={current:"Ich",profiles:{"Ich":newProfile()}}}
+  if(!store.profiles[store.current])store.current=Object.keys(store.profiles)[0]}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(store))}catch(e){}}
+const P=()=>store.profiles[store.current];
+const S=()=>P().settings;
+const ST=()=>P().state.kfz.q;
+load();
+
+/* ---------- Karteikasten ---------- */
+function pool(){const t=S().topic;return t<0?cards:cards.filter(c=>c.t===t)}
+function stats(){const f=[0,0,0,0,0,0],d=today();let due=0,neu=0;
+  for(const c of pool()){const s=ST()[c.key];if(!s){f[0]++;neu++}else{f[s.b]++;if(s.d<=d)due++}}return{f,due,neu}}
+function buildQueue(n){const d=today(),due=[],fresh=[];
+  for(const c of pool()){const s=ST()[c.key];if(!s)fresh.push(c);else if(s.d<=d)due.push({c,s})}
+  shuffle(due);due.sort((a,b)=>a.s.b-b.s.b);
+  const q=due.slice(0,n).map(x=>x.c);for(const c of fresh){if(q.length>=n)break;q.push(c)}return shuffle(q)}
+function grade(c,ok){const s=ST()[c.key]||{b:0,d:0};if(ok){s.b=Math.min(5,s.b+1);s.d=today()+INTERVAL[s.b]}else{s.b=1;s.d=today()}ST()[c.key]=s;save()}
+
+/* ---------- Sprache ---------- */
+const synth=window.speechSynthesis||null;let voices=[];
+function loadVoices(){if(!synth)return;voices=synth.getVoices().filter(v=>(v.lang||"").toLowerCase().replace("_","-").startsWith("de"));fillVoices()}
+if(synth){loadVoices();try{synth.addEventListener("voiceschanged",loadVoices)}catch(e){synth.onvoiceschanged=loadVoices}}
+function fillVoices(){const sel=$("voiceDe");sel.innerHTML="";const o=document.createElement("option");o.value="";o.textContent=voices.length?"Automatisch":"Keine deutsche Stimme gefunden";sel.appendChild(o);
+  for(const v of voices){const op=document.createElement("option");op.value=v.voiceURI;op.textContent=v.name+" ("+v.lang+")";if(v.voiceURI===S().voice)op.selected=true;sel.appendChild(op)}}
+function pickVoice(){return voices.find(v=>v.voiceURI===S().voice)||voices.find(v=>/de.DE/i.test(v.lang)&&/google/i.test(v.name))||voices.find(v=>/de.DE/i.test(v.lang))||voices[0]||null}
+const SAY=[[/\bRK\b/g,"Reparaturkosten"],[/\bMW\b/g,"Minderwert"],[/\bWBW\b/g,"Wiederbeschaffungswert"],[/\bWBA\b/g,"Wiederbeschaffungsaufwand"],[/\bRW\b/g,"Restwert"],
+  [/\bMwSt\./g,"Mehrwertsteuer"],[/\bUSt\./g,"Umsatzsteuer"],[/\bz\. ?B\./g,"zum Beispiel"],[/\bu\. ?a\./g,"unter anderem"],[/\bbzw\./g,"beziehungsweise"],[/\bggf\./g,"gegebenenfalls"],[/\binkl\./g,"inklusive"],
+  [/\bca\./g,"circa"],[/\bAz\./g,"Aktenzeichen"],[/\bBGH\b/g,"B G H"],[/\bOLG\b/g,"Oberlandesgericht"],[/\bLG\b/g,"Landgericht"],[/\bLKW\b/g,"Lastwagen"],[/\bPkw\b/g,"Pkw"],
+  [/ − /g," minus "],[/ × /g," mal "],[/ = /g," gleich "],[/≈/g,"ungefähr"],[/(\d)\s?%/g,"$1 Prozent"],[/2\/3/g,"zwei Drittel"],[/\bVI ZR\b|\bIV ZR\b|\b\d+ [UZRS]+ \d+\/\d+/g,""],[/\(([^)]*)\)/g,", $1,"],[/[„“"]/g,""],[/→/g,", also"]];
+function spoken(s){s=plain(s).replace(/\n/g,". ");for(const [a,b] of SAY)s=s.replace(a,b);return s}
+function speak(text){return new Promise(res=>{
+  if(!synth){res();return}
+  const u=new SpeechSynthesisUtterance(spoken(text));u.lang="de-DE";const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=+S().rate||1;
+  let done=false;const fin=()=>{if(!done){done=true;clearTimeout(to);res()}};
+  const to=setTimeout(fin,3000+text.length*90/(u.rate||1));u.onend=fin;u.onerror=fin;
+  try{synth.cancel();synth.speak(u)}catch(e){fin()}})}
+const hush=()=>{try{synth&&synth.cancel()}catch(e){}};
+
+/* ---------- Ansichten ---------- */
+const views=["home","cards","quiz","case","listen","done"];
+function show(v){for(const x of views){$(x).hidden=x!==v;if(x===v&&x!=="done")$(x).style.display="flex"}window.scrollTo(0,0)}
+function topicName(t){return t<0?"Alle Themen":TOPICS[t]}
+function renderHome(){const s=S();
+  $("whoName").textContent=store.current;
+  $("sub").textContent=cards.length+" Karten · "+QUIZ.length+" Quizfragen · "+TOPICS.length+" Themen";
+  const tp=$("topics");if(!tp.children.length)[-1,...TOPICS.keys()].forEach(t=>{const b=document.createElement("button");b.className="chip";b.dataset.t=t;
+    const n=t<0?cards.length:cards.filter(c=>c.t===t).length;b.textContent=topicName(t)+" ("+n+")";
+    b.onclick=()=>{S().topic=t;save();renderHome();renderList()};tp.appendChild(b)});
+  tp.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===s.topic)));
+  const st=stats(),max=Math.max(1,...st.f),names=["Neu","Fach 1","Fach 2","Fach 3","Fach 4","Fach 5"];
+  $("box").innerHTML=st.f.map((n,i)=>`<div class="fach${i?"":" neu"}"><div class="stack"><div class="fill" style="height:${Math.round(n/max*100)}%"></div></div><b>${n}</b><span>${names[i]}</span></div>`).join("");
+  $("dueN").textContent=st.due;$("newN").textContent=st.neu;
+  $("pause").value=s.pause;$("pauseV").textContent=s.pause+" s";$("rate").value=s.rate;$("rateV").textContent=(+s.rate).toFixed(2);
+  renderProfiles();fillVoices()}
+function renderProfiles(){const box=$("profiles");box.innerHTML="";
+  for(const n of Object.keys(store.profiles)){const b=document.createElement("button");b.className="chip";b.textContent=n;b.setAttribute("aria-pressed",String(n===store.current));
+    b.onclick=()=>{store.current=n;save();renderHome();renderList()};box.appendChild(b)}}
+function renderList(){const q=($("search").value||"").toLowerCase().trim();const box=$("list");box.innerHTML="";
+  for(const c of pool()){if(q&&!(c.q+" "+c.a).toLowerCase().includes(q))continue;
+    const d=document.createElement("div");d.innerHTML=`<small>${esc(TOPICS[c.t])}</small><b>${esc(c.q)}</b>${rich(c.a)}`;
+    d.onclick=()=>speak(c.q).then(()=>speak(c.a));box.appendChild(d)}
+  if(!box.children.length)box.innerHTML='<div class="hint">Nichts gefunden.</div>'}
+
+/* ---------- Karten ---------- */
+let queue=[],qi=0,pOk=0,pSeen=0,mode="cards",retry=new Set();
+function startCards(){mode="cards";queue=buildQueue(PORTION);qi=0;pOk=0;pSeen=0;retry=new Set();
+  if(!queue.length){finish(true);return}show("cards");showCard()}
+function showCard(){const c=queue[qi];
+  $("cTopic").textContent=TOPICS[c.t];$("cWord").textContent=c.q;$("cAnswer").innerHTML=rich(c.a);$("cAnswer").hidden=true;
+  $("cShow").hidden=false;$("cGrade").hidden=true;
+  $("cCount").textContent=`Karte ${qi+1} von ${queue.length}`;$("cProg").style.width=(qi/queue.length*100)+"%"}
+function reveal(){$("cAnswer").hidden=false;$("cShow").hidden=true;$("cGrade").hidden=false}
+function cardGrade(ok){const c=queue[qi];grade(c,ok);hush();
+  if(!retry.has(c.key)){pSeen++;if(ok)pOk++}
+  if(!ok){retry.add(c.key);queue.push(c)}
+  qi++;if(qi>=queue.length)finish(false);else showCard()}
+
+/* ---------- Quiz ---------- */
+let quiz=[],zi=0,zOk=0;
+function startQuiz(){mode="quiz";const t=S().topic;let src=QUIZ.filter(x=>t<0||x[0]===t);
+  quiz=shuffle(src.slice()).slice(0,10);zi=0;zOk=0;show("quiz");showQuiz()}
+function showQuiz(){const x=quiz[zi];
+  $("qTopic").textContent=TOPICS[x[0]];$("qWord").textContent=x[1];$("qCount").textContent=`Frage ${zi+1} von ${quiz.length}`;
+  $("qProg").style.width=(zi/quiz.length*100)+"%";$("qScore").textContent=zOk+" richtig";
+  options($("qOpts"),[x[2],x[3],x[4],x[5]],0,ok=>{if(ok)zOk++;$("qScore").textContent=zOk+" richtig";
+    $("qExplain").innerHTML=`<span class="v ${ok?"ok":"no"}">${ok?"✓ Richtig.":"✗ Leider nicht."}</span>${esc(x[6])}`;$("qExplain").hidden=false;
+    $("qNext").hidden=false;$("qNext").textContent=zi+1<quiz.length?"Nächste Frage":"Auswerten";$("qNext").focus()});
+  $("qExplain").hidden=true;$("qNext").hidden=true}
+/* Shows four answer buttons in random order; `right` is the index of the correct one in `list`. */
+function options(box,list,right,done){box.innerHTML="";const order=shuffle(list.map((t,i)=>i));
+  order.forEach((i,k)=>{const b=document.createElement("button");b.innerHTML=`<span class="k">${"ABCD"[k]}</span><span>${esc(list[i])}</span>`;b.dataset.i=i;
+    b.onclick=()=>{const ok=i===right;box.querySelectorAll("button").forEach(x=>{x.disabled=true;if(+x.dataset.i===right)x.classList.add("right")});
+      if(!ok)b.classList.add("wrong");done(ok)};box.appendChild(b)})}
+
+/* ---------- Schadensfall (zufällig erzeugt) ---------- */
+const KLASSEN=["Reparaturschaden","Wirtschaftlicher Totalschaden","Totalschaden, Reparatur nach 130-%-Regel möglich","Totalschaden über der 130-%-Grenze"];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const round=(n,s)=>Math.round(n/s)*s;
+function makeCase(){const k=Math.floor(Math.random()*4);
+  for(;;){const wbw=round(rnd(4000,32000),500),rw=round(wbw*rnd(.12,.45),100),wba=wbw-rw;
+    const mw=Math.random()<.25?0:round(wbw*rnd(.02,.08),50);
+    const ra=k===0?wba*rnd(.3,.9):k===1?wba+(wbw-wba)*rnd(.2,.8):k===2?wbw*rnd(1.04,1.26):wbw*rnd(1.36,1.8);
+    const rk=round(ra-mw,10);if(rk<300)continue;const sum=rk+mw;
+    const cls=sum<=wba?0:sum<=wbw?1:sum<=wbw*1.3?2:3;if(cls!==k)continue;
+    return{wbw,rw,wba,mw,rk,sum,cls}}}
+let fc=null,fStep=0,fOk=0,fN=0,fRes=[];
+function startCase(){mode="case";fOk=0;fN=0;newCase()}
+function newCase(){fc=makeCase();fStep=0;fRes=[];show("case");
+  $("fFacts").innerHTML=[["Wiederbeschaffungswert (WBW)",fc.wbw],["Restwert (RW)",fc.rw],["Reparaturkosten (RK)",fc.rk],["Merkantiler Minderwert (MW)",fc.mw]].map(([a,b])=>`<dt>${a}</dt><dd>${eur(b)}</dd>`).join("");
+  caseStep()}
+function distinct(right,cands){const out=[right];for(const c of cands){if(out.length>=4)break;if(c>0&&!out.includes(c))out.push(c)}
+  let f=1.1;while(out.length<4){const c=round(right*f,10);if(!out.includes(c))out.push(c);f+=.15}return out.map(eur)}
+function caseStep(){const c=fc;let q,list,ex;
+  if(fStep===0){q="Wie hoch ist der Wiederbeschaffungsaufwand?";
+    list=distinct(c.wba,[c.wbw+c.rw,c.rk+c.mw,c.wbw-c.rk,c.wbw-c.mw]);
+    ex=`WBA = WBW − Restwert = ${eur(c.wbw)} − ${eur(c.rw)} = <b>${eur(c.wba)}</b>.`}
+  else if(fStep===1){q="Welche Schadensklasse liegt vor?";list=KLASSEN.slice();
+    const pct=Math.round(c.sum/c.wbw*100);
+    ex=`RK + MW = ${eur(c.rk)} + ${eur(c.mw)} = <b>${eur(c.sum)}</b>, das sind ${pct} % des WBW. `+
+      [`Das liegt unter dem WBA von ${eur(c.wba)}: Reparatur ist am günstigsten.`,
+       `Das liegt unter dem WBW (${eur(c.wbw)}), aber über dem WBA (${eur(c.wba)}): Wrack verkaufen und Ersatz kaufen wäre günstiger.`,
+       `Das liegt über dem WBW, aber unter 130 % (${eur(Math.round(c.wbw*1.3))}). Reparatur geht, wenn fachgerecht repariert und das Auto mindestens 6 Monate weiter genutzt wird.`,
+       `Das liegt über 130 % des WBW (${eur(Math.round(c.wbw*1.3))}). Abgerechnet wird auf Totalschadenbasis.`][c.cls]}
+  else{q="Der Geschädigte rechnet fiktiv ab (ohne Reparatur). Was zahlt die Versicherung?";
+    const pay=c.cls===0?c.sum:c.wba;
+    list=distinct(pay,c.cls===0?[c.rk,c.wba,c.wbw,c.rk-c.mw]:[c.sum,c.wbw,c.rk,c.wbw+c.mw]);
+    ex=c.cls===0?`Reparaturschaden, fiktiv: Reparaturaufwand = RK + MW = <b>${eur(c.sum)}</b>.`
+      :`Totalschaden, fiktiv: nur der Wiederbeschaffungsaufwand = <b>${eur(c.wba)}</b>. Das Wrack könnte er selbst verkaufen.`+(c.cls===2?" Die 130-%-Regel gilt nur bei tatsächlicher Reparatur.":"")}
+  const right=fStep===1?c.cls:0;
+  $("fHead").textContent=`Fall ${fN+1} · Frage ${fStep+1}/3`;$("fQ").textContent=q;
+  $("fSteps").innerHTML=[0,1,2].map(i=>`<i class="${i<fStep?(fRes[i]?"ok":"no"):i===fStep?"on":""}"></i>`).join("");
+  $("fScore").textContent=fN?`${fOk} von ${fN*3} richtig`:"";
+  $("fExplain").hidden=true;$("fNext").hidden=true;
+  options($("fOpts"),list,right,ok=>{fRes[fStep]=ok;if(ok)fOk++;
+    $("fExplain").innerHTML=`<span class="v ${ok?"ok":"no"}">${ok?"✓ Richtig.":"✗ Leider nicht."}</span>${ex}`;$("fExplain").hidden=false;
+    $("fNext").hidden=false;$("fNext").textContent=fStep<2?"Nächste Frage":"Nächster Fall";$("fNext").focus()})}
+function caseNext(){if(fStep<2){fStep++;caseStep();return}
+  fN++;S().caseOk=(S().caseOk||0)+fRes.filter(Boolean).length;S().caseN=(S().caseN||0)+3;save();newCase();
+  $("fScore").textContent=`${fOk} von ${fN*3} richtig`}
+
+/* ---------- Hörmodus ---------- */
+let lRun=0,lPaused=false,lGraded=null,lCount=0,lOk=0,wake=null;
+async function startListen(){mode="listen";queue=buildQueue(14);qi=0;lCount=0;lOk=0;
+  if(!queue.length){finish(true);return}
+  show("listen");try{wake=await navigator.wakeLock?.request("screen")}catch(e){wake=null}runListen()}
+function stopListen(){lRun++;lPaused=false;$("lPause").textContent="⏸ Pause";hush();try{wake&&wake.release()}catch(e){}wake=null}
+const sleep=(ms,id)=>new Promise(r=>{const t0=Date.now();const iv=setInterval(()=>{if(id!==lRun||Date.now()-t0>=ms){clearInterval(iv);r()}},50)});
+function setRing(f,n){$("ringFg").style.strokeDashoffset=String(326.7*(1-f));$("ringNum").textContent=n}
+async function runListen(){const id=++lRun;
+  while(id===lRun&&qi<queue.length){const c=queue[qi];lGraded=null;
+    $("lTopic").textContent=TOPICS[c.t];const s=ST()[c.key];$("lBox").textContent=s?"Fach "+s.b:"neu";
+    $("lWord").textContent=c.q;$("lAnswer").innerHTML=rich(c.a);$("lAnswer").hidden=true;
+    $("lCount").textContent=`Karte ${qi+1} von ${queue.length}`;$("lProg").style.width=(qi/queue.length*100)+"%";
+    setRing(1,"");$("lPhase").textContent="Frage …";
+    await speak(c.q);if(id!==lRun)return;
+    const pause=(+S().pause||8)*1000;$("lPhase").textContent="Jetzt antworten …";const t0=Date.now();
+    while(id===lRun){const el=Date.now()-t0;if(el>=pause)break;setRing(1-el/pause,Math.ceil((pause-el)/1000));await sleep(100,id)}
+    if(id!==lRun)return;setRing(0,"");$("lAnswer").hidden=false;$("lPhase").textContent="Lösung";
+    await speak(c.a);if(id!==lRun)return;
+    await sleep(1800,id);while(lPaused&&id===lRun)await sleep(200,id);if(id!==lRun)return;qi++}
+  if(id===lRun){stopListen();finish(false)}}
+function listenGrade(ok){const c=queue[qi];if(!c||lGraded===ok)return;
+  if(lGraded===null){lCount++;if(ok)lOk++}else{if(ok)lOk++;else lOk--}
+  lGraded=ok;grade(c,ok);$("lAnswer").hidden=false;$("lPhase").textContent=ok?"✓ als gewusst markiert":"✗ kommt bald wieder"}
+
+/* ---------- Ende ---------- */
+function finish(empty){hush();show("done");$("done").hidden=false;$("dMore").hidden=false;
+  if(empty){$("dTitle").textContent="Alles erledigt";$("dText").textContent="In diesem Thema ist heute nichts mehr fällig. Wähle ein anderes Thema, mach ein Quiz oder komm morgen wieder.";$("dMore").hidden=true;return}
+  if(mode==="cards"){$("dTitle").textContent="Portion geschafft";$("dText").textContent=`${pOk} von ${pSeen} Karten auf Anhieb gewusst.`;$("dMore").textContent="Nächste Portion"}
+  else if(mode==="quiz"){const best=Math.max(S().best||0,zOk);S().best=best;save();
+    $("dTitle").textContent=zOk===quiz.length?"Volle Punktzahl!":"Quiz fertig";$("dText").textContent=`${zOk} von ${quiz.length} Fragen richtig.`;$("dMore").textContent="Neues Quiz"}
+  else{$("dTitle").textContent="Hör-Durchgang fertig";$("dText").textContent=lCount?`${lOk} von ${lCount} bewerteten Karten gewusst.`:`${queue.length} Karten gehört.`;$("dMore").textContent="Noch ein Durchgang"}}
+
+/* ---------- Verdrahtung ---------- */
+$("startCards").onclick=startCards;$("startQuiz").onclick=startQuiz;$("startCase").onclick=startCase;$("startListen").onclick=startListen;
+$("cShow").onclick=reveal;$("cYes").onclick=()=>cardGrade(true);$("cNo").onclick=()=>cardGrade(false);
+$("cSpeak").onclick=()=>{const c=queue[qi];if($("cAnswer").hidden)speak(c.q);else speak(c.q).then(()=>speak(c.a))};
+const home=()=>{hush();show("home");renderHome()};
+$("cardsBack").onclick=home;$("quizBack").onclick=home;$("caseBack").onclick=home;
+$("qNext").onclick=()=>{zi++;if(zi>=quiz.length)finish(false);else showQuiz()};
+$("fNext").onclick=caseNext;
+$("lBack").onclick=()=>{stopListen();home()};
+$("lYes").onclick=()=>listenGrade(true);$("lNo").onclick=()=>listenGrade(false);
+$("lPause").onclick=()=>{lPaused=!lPaused;$("lPause").textContent=lPaused?"▶ Weiter":"⏸ Pause";if(lPaused)$("lPhase").textContent="Pausiert, nach dieser Karte geht's weiter, wenn du ▶ tippst"};
+$("lSkip").onclick=()=>{if(qi<queue.length){lRun++;hush();qi++;lPaused=false;$("lPause").textContent="⏸ Pause";if(qi>=queue.length){stopListen();finish(false)}else runListen()}};
+$("lRepeat").onclick=()=>{lRun++;hush();lPaused=false;$("lPause").textContent="⏸ Pause";runListen()};
+$("dHome").onclick=home;
+$("dMore").onclick=()=>mode==="cards"?startCards():mode==="quiz"?startQuiz():startListen();
+$("pause").oninput=e=>{S().pause=+e.target.value;$("pauseV").textContent=e.target.value+" s";save()};
+$("rate").oninput=e=>{S().rate=+e.target.value;$("rateV").textContent=(+e.target.value).toFixed(2);save()};
+$("voiceDe").onchange=e=>{S().voice=e.target.value;save()};
+$("testVoice").onclick=()=>speak("Wiederbeschaffungsaufwand gleich Wiederbeschaffungswert minus Restwert.");
+$("resetProgress").onclick=()=>{$("resetText").textContent=`Wirklich den Lernstand von ${store.current} auf „neu“ setzen?`;$("resetConfirm").hidden=false};
+$("resetNo").onclick=()=>{$("resetConfirm").hidden=true};
+$("resetYes").onclick=()=>{P().state.kfz={q:{}};save();$("resetConfirm").hidden=true;renderHome()};
+$("menuBtn").onclick=()=>{const m=$("menu");m.hidden=!m.hidden;$("menuBtn").setAttribute("aria-expanded",String(!m.hidden))};
+$("whoBtn").onclick=()=>{$("whoPanel").hidden=!$("whoPanel").hidden};
+$("addName").onclick=()=>{const n=$("newName").value.trim().slice(0,20);if(!n)return;if(!store.profiles[n])store.profiles[n]=newProfile();store.current=n;$("newName").value="";save();renderHome();renderList()};
+$("search").oninput=renderList;
+document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&!$("listen").hidden&&!wake){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}});
+save();show("home");renderHome();renderList();
+})();
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|anthropic/.test(location.hostname)){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
+</body>
+</html>
