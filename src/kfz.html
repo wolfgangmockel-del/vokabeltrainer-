@@ -8,6 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Kfz-Gutachter</title>
+<meta name="claude:search" content="Lerntrainer für Kfz-Sachverständige mit Karteikasten, Quiz und Rechenübungen. Man lernt Fachbegriffe wie Wiederbeschaffungswert, Restwert, Wiederbeschaffungsaufwand, Reparaturaufwand, Wertminderung und Schadensklassen mit Lernkarten, Multiple-Choice-Fragen, zufälligen Schadensfällen und einem Hörmodus. Schlichte Karteikarten-Optik in Petrol.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
@@ -22,10 +23,14 @@
   --f-ui:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:14px;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#12161d; --paper:#1c222c; --ink:#e7ebf1; --muted:#9aa5b5; --line:#2f3743;
   --accent:#5fcfdf; --accent-ink:#032026; --marker:#e9c53a; --marker-ink:#231c00;
   --good:#5fd08f; --bad:#ff8a7d; --good-bg:#173226; --bad-bg:#3a1f1c; --rule:#6b3a3a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --paper:#1c222c; --ink:#e7ebf1; --muted:#9aa5b5; --line:#2f3743;
+  --accent:#5fcfdf; --accent-ink:#032026; --marker:#e9c53a; --marker-ink:#231c00;
+  --good:#5fd08f; --bad:#ff8a7d; --good-bg:#173226; --bad-bg:#3a1f1c; --rule:#6b3a3a; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:16px;line-height:1.45;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
