@@ -2,7 +2,7 @@
 
 Run from the repository root:  python3 tools/build.py
 Outputs: ./ (Startseite mit Menü), ./englisch/, ./kroatisch/, ./spanisch/,
-./alltag/ (300 Alltagswörter in drei Sprachen)
+./alltag/ (300 Alltagswörter in drei Sprachen), ./kfz/ (Kfz-Gutachter-Lerntrainer aus src/kfz.html)
 """
 import csv
 import json
@@ -24,7 +24,9 @@ APPS = [
          title="Alltag 300", short="Alltag", key="vokabeln.alltag.v1", cache="alltag",
          label="3×", light="#1d6b4f", dark="#6fd3a8", dark_ink="#062218"),
 ]
-VERSION = "5"
+VERSION = "6"
+KFZ = dict(out="kfz", title="Kfz-Gutachter", short="Kfz-Gutachter", key="kfz.gutachter.v1",
+           light="#0e6170", label="KFZ", blurb="Fachbegriffe: Schadensklassen, WBW, Restwert, Minderwert …")
 SPEECH = {"en": ("Englisch", "en-GB"), "hr": ("Kroatisch", "hr-HR"), "es": ("Spanisch", "es-ES")}
 BLURB = {"en": "Grundwortschatz 2000 · 1796 Einträge", "hr": "A2 · 1200 Vokabeln und 300 Redewendungen",
          "es": "A2 · 1200 Vokabeln und 300 Redewendungen", "all": "Deutsch → Englisch · Kroatisch · Spanisch"}
@@ -47,6 +49,9 @@ def menu(frm, start=False):
         label = "🌍 Alltag 300" if x.get("multi") else x["name"]
         extra = f' data-key="{x["key"]}"' if start else ""
         items.append(f'<a{cls} href="{rel(frm, x["out"])}"{cur}{extra}>{label}<small>{BLURB[x["code"]]}</small></a>')
+    cur = ' aria-current="page"' if frm == KFZ["out"] else ""
+    extra = f' data-key="{KFZ["key"]}"' if start else ""
+    items.append(f'<a href="{rel(frm, KFZ["out"])}"{cur}{extra}>🚗 {KFZ["title"]}<small>{KFZ["blurb"]}</small></a>')
     return "\n    ".join(items)
 
 
@@ -137,7 +142,27 @@ def main():
         for n in (192, 512):
             icon(os.path.join(a["out"], f"icon-{n}.png"), n, a["label"], a["light"])
         print(a["out"], count, "Einträge")
+    build_kfz(sw)
     build_start(sw)
+
+
+def build_kfz(sw):
+    """Kfz-Gutachter: eigene Seite (Inhalte stehen direkt in src/kfz.html), gleiche Hülle wie die Trainer."""
+    a = KFZ
+    os.makedirs(a["out"], exist_ok=True)
+    html = open("src/kfz.html", encoding="utf-8").read().replace("{{MENU}}", menu(a["out"]))
+    open(os.path.join(a["out"], "index.html"), "w", encoding="utf-8").write(html)
+    open(os.path.join(a["out"], "sw.js"), "w", encoding="utf-8").write(
+        sw.replace("{{CACHE}}", f'kfz-v{VERSION}').replace(',"vocab.js"', ""))
+    manifest = dict(name=a["title"], short_name=a["short"], start_url="./", scope="./",
+                    display="standalone", background_color="#eef0f3", theme_color=a["light"], lang="de",
+                    icons=[dict(src=f"icon-{n}.png", sizes=f"{n}x{n}", type="image/png", purpose="any maskable")
+                           for n in (192, 512)])
+    with open(os.path.join(a["out"], "manifest.webmanifest"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    for n in (192, 512):
+        icon(os.path.join(a["out"], f"icon-{n}.png"), n, a["label"], a["light"])
+    print(a["out"], "Kfz-Gutachter")
 
 
 def build_start(sw):
